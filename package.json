@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
-    "test": "node --test lib/config.test.ts"
+    "test": "node --test lib/app.test.ts"
   },
   "dependencies": {
     "next": "16.4.2",
