@@ -217,6 +217,12 @@
 .ph.ph-eye-slash:before {
   content: "\e224";
 }
+.ph.ph-file:before {
+  content: "\e230";
+}
+.ph.ph-files:before {
+  content: "\e710";
+}
 .ph.ph-flag:before {
   content: "\e244";
 }
@@ -232,8 +238,8 @@
 .ph.ph-ghost:before {
   content: "\e62a";
 }
-.ph.ph-github-logo:before {
-  content: "\e576";
+.ph.ph-globe:before {
+  content: "\e288";
 }
 .ph.ph-globe-hemisphere-west:before {
   content: "\e28c";
@@ -243,6 +249,9 @@
 }
 .ph.ph-graph:before {
   content: "\eb58";
+}
+.ph.ph-hand:before {
+  content: "\e298";
 }
 .ph.ph-hash:before {
   content: "\e2a2";
@@ -295,6 +304,9 @@
 .ph.ph-log:before {
   content: "\ed82";
 }
+.ph.ph-magnifying-glass:before {
+  content: "\e30c";
+}
 .ph.ph-map-pin:before {
   content: "\e316";
 }
@@ -318,6 +330,9 @@
 }
 .ph.ph-paper-plane-tilt:before {
   content: "\e398";
+}
+.ph.ph-password:before {
+  content: "\e752";
 }
 .ph.ph-path:before {
   content: "\e39c";
