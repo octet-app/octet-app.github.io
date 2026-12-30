@@ -10,18 +10,23 @@ pnpm build      # static site in out/
 ```
 
 ```
-app/          layout (fonts, metadata, language pick before paint), page, styles, favicon
-components/   home (all sections + EN/TH switch), and the interactive bits:
-              rolling headline IP, hero tour deck, paste demo, copy button
-lib/          i18n (all copy, EN + TH), setup parser (+ test), site links / release version
-public/       screens/: app screenshots (WebP, 1x and 2x); app/: a copy of Octet's ui/ (the Paste demo, ?embed)
+app/          layout (language, theme and Mac picked before paint; metadata), the page with all its copy, styles, favicon
+components/   live: everything that moves (theme and language switches, the window at the top, the five pictures)
+lib/          the wallpaper that unfolds, icons, site links / release version, and the check on public/app
+public/       app/: a copy of Octet's ui/ (runs in the page on sample data, ?embed); pics/: its pictures and the wallpaper;
+              share.jpg: the link preview
+scripts/      pictures: takes public/pics from public/app
 ```
 
-When Octet ships a new version, refresh `public/app/` from its `ui/` folder and `public/screens/` from its
-`assets/` (each PNG as `<name>.webp` at 1136px and `<name>-1x.webp` at 568px).
+When Octet ships a new version, replace `public/app/` with its `ui/` folder, then:
 
-All text lives in `lib/i18n.ts`; the Thai follows the app's own wording. The language switches in place
-(no reload), is remembered in `localStorage`, and defaults to Thai for Thai browsers.
+```sh
+pnpm test                   # the page still finds everything it uses in the app
+node scripts/pictures.mjs   # new pictures, in both themes and languages (needs Edge or Chrome)
+```
+
+The copy is in `app/page.tsx`, Thai and English side by side; the Thai follows the app's own wording. Both languages are in the
+page and `<html lang>` shows one. It switches in place, is remembered in `localStorage`, and defaults to Thai for Thai browsers.
 
 ## Deploy
 

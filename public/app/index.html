@@ -154,16 +154,16 @@ button, input, select { font: inherit; color: inherit; }
    Facts are not settings, so they no longer borrow the form's label column. */
 .head { display: grid; grid-template-columns: minmax(0, max-content) auto 1fr auto; align-items: center; column-gap: var(--s3); }
 .head h1 { margin: 0; font-size: 18px; line-height: 24px; font-weight: 600; display: flex; align-items: center; gap: var(--s2); min-width: 0; }
-.head h1 i { font-size: 20px; color: var(--muted); flex: none; }
+.head h1 i { font-size: 20px; color: var(--muted); flex: none; transition: color 240ms var(--ease-out); }
+.head h1 i.up { color: var(--ok); } .head h1 i.disabled { color: var(--faint); }
 /* Wi-Fi: the network it is on, after the name. It gives way (ellipsis) before the name does. */
 #a-ssid { font-weight: 400; color: var(--muted); min-width: 0; overflow: hidden; text-overflow: ellipsis; flex: 0 100 auto; }
 #a-ssid:empty { display: none; }
 /* Long adapter names stay on one line; the full name is in the tooltip */
 .ghost { position: absolute; left: 0; top: 0; white-space: nowrap; pointer-events: none; }
-#a-name, #a-ssid, #a-desc, #a-mac, #gw-name { position: relative; white-space: nowrap; }
-#a-mac .ghost { left: auto; right: 0; }   /* MAC sits on the right edge */
+#a-name, #a-ssid, #a-desc, #gw-name { position: relative; white-space: nowrap; }
 #a-name { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-/* One hardware line: what the adapter is (left, truncates) and its address (right, never cut). */
+/* One hardware line: what the adapter is (left, truncates) and the switch port its cable goes to (right). */
 .sub { grid-column: 1 / -1; margin: var(--s1) 0 0; display: flex; align-items: baseline; gap: var(--s6); font-size: 12px; line-height: 16px; color: var(--muted); }
 .desc { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 /* Lease source sits with the DHCP choice it belongs to */
@@ -172,11 +172,6 @@ button, input, select { font: inherit; color: inherit; }
 .kv { display: inline-flex; gap: var(--s2); font-variant-numeric: tabular-nums; }
 .kv .k { color: var(--muted); }
 .kv i.k { font-size: 14px; align-self: center; transform: translateY(0.57px); }   /* glyph sits 0.57px above the digits; measured */
-/* Every pair of a MAC in its own fixed cell (as the octets of an IP field), so switching adapters never stretches it */
-#a-mac b { display: inline-block; width: 2.3ch; text-align: center; font-weight: inherit; }
-#mac-kv { gap: 5px; }
-/* The cells break text-decoration into pieces: one line under the whole MAC instead */
-#mac-kv:hover #a-mac { text-decoration: none; box-shadow: 0 1px 0 var(--border-strong); }
 .kv[hidden] { display: none; }
 .copy { border: 0; background: none; padding: 0; cursor: copy; border-radius: 2px; }
 .copy:hover .v { text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--border-strong); }
@@ -311,7 +306,7 @@ button, input, select { font: inherit; color: inherit; }
 .sh-item:hover .sh-tools, .sh-item:focus-within .sh-tools { opacity: 1; pointer-events: auto; }
 .sh-item:hover .mk, .sh-item:focus-within .mk { opacity: 0; } .sh-dev .mk { transition: opacity 150ms; }
 @keyframes sh-pop { from { opacity: 0; transform: translateY(6px); } }
-#share-go { min-width: 104px; justify-content: center; }
+#share-go { flex-shrink: 0; min-width: 104px; justify-content: center; }
 @media (prefers-reduced-motion: reduce) { .sh-link.on .sh-wire .flow, .sh-dev { animation: none; } .sh-wire .fill, .sh-list, .sh-selbtn .ph-caret-down, .sh-tools, .sh-dev .mk { transition: none; } }
 .mac [data-win] { display: none !important; }
 .page.leaving { pointer-events: none; }
@@ -392,8 +387,14 @@ button, input, select { font: inherit; color: inherit; }
 .sgrid { flex: 1; min-height: 0; overflow-x: hidden; overflow-y: auto; scroll-snap-type: y proximity; overscroll-behavior: contain; scrollbar-width: none; display: flex; flex-direction: column; }
 .sgrid::-webkit-scrollbar { display: none; }
 .sgrid.one { overflow-y: hidden; }
-.sblock { flex: 0 0 100%; scroll-snap-align: start; display: grid; grid-template-columns: repeat(16, 1fr); grid-auto-rows: 1fr; gap: 3px; }
+.sblock { flex: 0 0 100%; scroll-snap-align: start; display: grid; grid-template-rows: repeat(16, minmax(0, 1fr)); gap: 3px; }
 .sblock[hidden] { display: none; }
+.scan-row { display: grid; grid-template-columns: repeat(16, minmax(0, 1fr)); gap: 3px; }
+.scan-row:hover { --scan-label-opacity: 88%; }
+.scan-row:has(:focus-visible) { --scan-label-opacity: 88%; }
+@supports not selector(:has(:focus-visible)) {
+  .scan-row:focus-within { --scan-label-opacity: 88%; }
+}
 .sdiv { flex: 0 0 auto; display: flex; align-items: center; gap: 10px; height: 26px; color: var(--faint); font-size: 12px; font-variant-numeric: tabular-nums; }
 .sdiv::before, .sdiv::after { content: ""; flex: 1; height: 1px; background: var(--border); }
 .sdiv[hidden] { display: none; }
@@ -405,13 +406,20 @@ button, input, select { font: inherit; color: inherit; }
 .sseg:hover { background: color-mix(in oklch, var(--ink) 35%, transparent); }
 .sseg.on { background: var(--accent); }
 .scell { border: 0; padding: 0; border-radius: 3px; background: color-mix(in oklch, var(--border) 55%, transparent); cursor: default;
-  transition: background 260ms, box-shadow 140ms, opacity 150ms; }
+  --scan-ink: light-dark(var(--muted), oklch(0.79 0.008 250));
+  color: color-mix(in oklch, var(--scan-ink) var(--scan-label-opacity, 0%), transparent);
+  font: inherit; font-size: 10px; font-variant-numeric: tabular-nums; line-height: 1;
+  transition: color 140ms var(--ease-out), background 180ms var(--ease-out), box-shadow 140ms, opacity 150ms; }
+.scell:not(.edge):is(:hover, :focus-visible) { color: var(--scan-active-ink, var(--ink)); }
+@media (prefers-reduced-motion: reduce) { .scell { transition: none; } }
+.scell:is(.used, .gw, .me) { --scan-active-ink: light-dark(var(--scan-ink), oklch(0.96 0.025 var(--scan-hue))); }
 .scell.free { background: color-mix(in oklch, var(--faint) 22%, transparent); cursor: pointer; }
-.scell.used { background: color-mix(in oklch, var(--accent) 70%, transparent); }
+.scell.used { --scan-hue: 255; --scan-ink: light-dark(var(--accent-ink), oklch(0.15 0.035 255)); --scan-fill: color-mix(in oklch, var(--accent) 70%, transparent); background: var(--scan-fill); }
 /* The gateway gets its own hue: it is the one cell people look for. */
-.scell.gw { background: var(--gw); }
+.scell.gw { --scan-hue: 75; --scan-ink: oklch(0.23 0.05 75); --scan-fill: var(--gw); background: var(--scan-fill); }
 .sgrid, .sfoot { --gw: oklch(0.78 0.13 75); }
-.scell.me { background: var(--ok); }
+.scell.me { --scan-hue: 150; --scan-ink: oklch(0.19 0.04 150); --scan-fill: var(--ok); background: var(--scan-fill); }
+.scell:is(.used, .gw, .me):is(:hover, :focus-visible) { background: light-dark(var(--scan-fill), color-mix(in oklch, var(--scan-fill) 50%, var(--surface))); }
 .scell.edge { background: transparent; box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--border) 60%, transparent); color: var(--faint); font: inherit; font-size: 10px; line-height: 1; }
 .scell:not(.edge):hover, .scell.pick { box-shadow: inset 0 0 0 1.5px color-mix(in oklch, var(--ink) 70%, transparent); }
 .sgrid.off .scell { opacity: 0.4; }
@@ -427,13 +435,23 @@ button, input, select { font: inherit; color: inherit; }
 /* Past a subnet smaller than /24: not part of this network, not scanned, not counted */
 .scell.out { opacity: 0.18; pointer-events: none; }
 /* In use earlier, quiet on this scan */
-.scell.used.seen { background: color-mix(in oklch, var(--accent) 32%, transparent); }
+.scell.used.seen { --scan-fill: color-mix(in oklch, var(--accent) 32%, transparent); background: var(--scan-fill); }
+.scell.used.seen { --scan-ink: light-dark(oklch(0.32 0.07 255), oklch(0.85 0.06 255)); }
+@supports not (color: light-dark(black, white)) {
+  .scell:not(.edge) { color: rgba(80, 88, 96, var(--scan-label-opacity, 0%)); }
+  .scell:not(.edge):is(.used, .me, .gw) { color: rgba(15, 22, 30, var(--scan-label-opacity, 0%)); }
+  :root[data-theme="dark"] .scell:not(.edge):not(.used, .me, .gw) { color: rgba(220, 225, 230, var(--scan-label-opacity, 0%)); }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) .scell:not(.edge):not(.used, .me, .gw) { color: rgba(220, 225, 230, var(--scan-label-opacity, 0%)); }
+  }
+  .scell:not(.edge):is(:hover, :focus-visible) { --scan-label-opacity: 100%; }
+}
 .sfoot > span[data-k] { padding: 2px 6px; border-radius: var(--r-input); cursor: pointer; transition: background 140ms, color 140ms; }
 .sfoot:not(.busy) > span[data-k]:not(.on):hover { color: var(--ink); background: color-mix(in oklch, var(--ink) 6%, transparent); }
 .sfoot.busy > span[data-k] { cursor: default; color: var(--muted); }   /* nothing to point at until the sweep is done */
 .sfoot > span[data-k].on { background: color-mix(in oklch, var(--accent) 12%, transparent); color: var(--ink); }
 /* Info: what this adapter has, read-only, grouped. A row copies its value; the footer copies it all as text. */
-#page-info:not([hidden]) { display: flex; flex-direction: column; overflow-y: auto; scrollbar-width: none; }
+#page-info:not([hidden]) { display: flex; flex-direction: column; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--border-strong) transparent; scrollbar-gutter: stable; }
 .info { display: flex; flex-direction: column; }
 .igroup { display: grid; grid-template-columns: 120px minmax(0, 1fr) 20px; padding: var(--s2) 0; }
 .igroup + .igroup { border-top: 1px solid var(--border); }
@@ -488,7 +506,7 @@ button, input, select { font: inherit; color: inherit; }
 .sown.open .slist button { opacity: 1; transform: none; transition-delay: 0s, calc(60ms + var(--i, 0) * 40ms), calc(60ms + var(--i, 0) * 40ms); }
 .slist button:hover, .slist button:focus-visible { background: var(--hover); outline: none; }
 .slist button i { font-size: 16px; color: var(--muted); }
-.slist button em { font-style: normal; font-size: 12px; color: var(--faint); }
+.slist button em { font-style: normal; font-size: 12px; color: var(--faint); max-width: 76px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .slist button.on, .slist button.on i { color: var(--accent); }
 .sown .ip, .sown .prefix { border: 0; background: transparent; box-shadow: none; height: calc(var(--row-h) - 4px); }
 .sown .ip.short { width: 132px; padding: 0 4px; }
@@ -502,8 +520,10 @@ button, input, select { font: inherit; color: inherit; }
 .scaret i { font-size: 13px; transition: transform 180ms var(--ease-out); }
 .scaret[aria-expanded="true"] i { transform: rotate(180deg); }
 .smap { margin-left: var(--s2); }
-.snote { color: var(--faint); }
+.snote { color: var(--faint); min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .ifoot-say { flex: 1; min-width: 0; font-size: 13px; color: var(--faint); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#share-foot { min-width: 0; }
+#share-say { white-space: normal; overflow-wrap: anywhere; line-height: 1.35; }
 .smenu { min-width: 200px; }
 
 .smenu button { white-space: nowrap; }
@@ -526,7 +546,7 @@ button, input, select { font: inherit; color: inherit; }
 .sports .none { display: flex; align-items: center; gap: 6px; }
 .sports .none i { font-size: 14px; }
 
-.sfoot { flex: 1; display: flex; align-items: center; justify-content: center; gap: var(--s3); min-height: var(--row-h); font-size: 13px; color: var(--muted); white-space: nowrap; overflow: hidden; }
+.sfoot { flex: 1; display: flex; align-items: center; justify-content: safe center; gap: var(--s3); min-height: var(--row-h); font-size: 13px; color: var(--muted); white-space: nowrap; overflow: hidden; }
 .sfoot[hidden] { display: none; }
 .sfoot b { font-weight: 400; color: var(--ink); font-variant-numeric: tabular-nums; }
 .sfoot > span > b { display: inline-block; min-width: 3ch; }   /* room for 254: the tally never shifts as it counts */
@@ -674,7 +694,7 @@ dialog::backdrop { background: oklch(0.2 0.02 250 / 0.35); }
 .dlg-body h3 { margin: 0; font-size: 16px; font-weight: 600; }
 /* Settings take the place of the form; the adapter and its edits wait underneath */
 /* Scrolls only when it must (several hidden adapters and an update's notes at once); nothing is cut off. */
-.settings-view { position: absolute; inset: 0; z-index: 4; background: var(--surface); overflow: hidden auto; scrollbar-width: thin; align-content: start; }
+.settings-view { position: absolute; inset: 0; z-index: 4; background: var(--surface); overflow: hidden auto; scrollbar-width: thin; scrollbar-color: var(--border-strong) transparent; align-content: start; }
 .settings-view[hidden] { display: none; }
 .settings-view.in { animation: rise var(--t-base) var(--ease-out); }
 .settings-view.out { animation: fade-out var(--t-fast) ease-in forwards; }
@@ -799,14 +819,25 @@ dialog::backdrop { background: oklch(0.2 0.02 250 / 0.35); }
 #fb-text { resize: none; padding: 6px var(--s2); border: 1px solid var(--border); border-radius: var(--r-item); background: var(--bg); color: var(--ink); font: inherit; line-height: 1.4; }
 #fb-text:focus { outline: none; border-color: var(--accent); }
 #fb-text::placeholder { color: var(--faint); }
-#fb { width: 380px; }
-.dlg-body.fb-body { grid-template-columns: auto 1fr; column-gap: var(--s3); row-gap: var(--s4); align-items: center; padding-bottom: var(--s3); }
-.fb-ic { color: var(--accent); background: color-mix(in oklch, var(--accent) 14%, transparent); }
-.fb-head h3 { font-size: 15px; line-height: 20px; } .fb-head p { margin: 2px 0 0; font-size: 12px; color: var(--muted); }
-.fb-kind, #fb-text, .fb-say { grid-column: 1 / -1; }
+/* Feedback: a heading that says which kind, the box down to the foot, Send beside what goes along */
+.pane.fb:not([hidden]) { height: 100%; box-sizing: border-box; display: grid; grid-template-rows: auto auto minmax(140px, 1fr) auto; gap: var(--s4); }
+.fb-hero { display: flex; align-items: center; gap: var(--s3); }
+.fb-hero b { display: block; position: relative; font-size: 15px; line-height: 20px; }
+.fb-tile { flex: none; width: 36px; height: 36px; display: grid; place-items: center; border-radius: var(--r-item); font-size: 20px;
+  color: var(--accent); background: color-mix(in oklch, var(--accent) 14%, transparent); transition: color 240ms var(--ease-out), background-color 240ms var(--ease-out); }
+.fb-tile.fix { color: var(--bad); background: color-mix(in oklch, var(--bad) 14%, transparent); }
+.fb-tile.sent { color: var(--ok); background: color-mix(in oklch, var(--ok) 14%, transparent); }
+.fb-sub { margin: 2px 0 0; font-size: 12px; color: var(--muted); }
+.fb-box { position: relative; min-height: 0; display: grid; }
+.fb-box #fb-text { height: 100%; min-height: 0; padding-bottom: 24px; }
+.fb-count { position: absolute; right: 10px; bottom: 6px; font-size: 12px; color: var(--faint); font-variant-numeric: tabular-nums; pointer-events: none; }
+.fb-foot { display: flex; align-items: center; gap: var(--s3); }
+.fb-foot .fb-say { flex: 1; min-width: 0; margin: 0; }
+#fb-send:disabled { opacity: 1; background: var(--hover); border-color: var(--border); color: var(--faint); }
+#fb-send { transition: background-color 180ms var(--ease-out), color 180ms var(--ease-out); }
+@media (prefers-reduced-motion: reduce) { .fb-tile, #fb-send { transition: none; } }
 .fb-kind .choice { gap: 6px; }
-#fb-text { min-height: 120px; }
-.fb-say { margin: calc(-1 * var(--s2)) 0 0; display: flex; justify-content: space-between; gap: var(--s3); color: var(--faint); font-size: 12px; }
+.fb-say { display: flex; justify-content: space-between; gap: var(--s3); color: var(--faint); font-size: 12px; }
 .fb-say span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .fb-say.bad { color: var(--bad); }
 #fb-send { gap: 6px; }
@@ -821,8 +852,8 @@ dialog::backdrop { background: oklch(0.2 0.02 250 / 0.35); }
 .upd[data-s=new], .upd[data-s=ready] { border-color: color-mix(in srgb, var(--accent) 55%, var(--border-strong)); }
 .upd[data-s=new] .upd-say, .upd[data-s=ready] .upd-say { color: var(--ink); }
 .upd[data-s=new] .upd-say i, .upd[data-s=ready] .upd-say i, .upd[data-s=latest] .upd-say i { color: var(--accent); }
-.upd[data-s=failed] .upd-say i { color: var(--bad, #e5484d); }
-.upd[data-s=checking] .upd-say i { animation: spin 0.9s linear infinite; }
+.upd[data-s=failed] .upd-say i, .upd[data-s=restart-failed] .upd-say i { color: var(--bad, #e5484d); }
+.upd[data-s=checking] .upd-say i, .upd[data-s=restarting] .upd-say i { animation: spin 0.9s linear infinite; }
 .upd button { height: 100%; padding: 0 12px; border: 0; border-radius: var(--r-input); background: transparent; color: var(--ink); font: inherit; cursor: pointer;
   overflow: hidden; white-space: nowrap; transition: background 250ms, opacity 200ms, transform 250ms var(--ease-back); }
 .upd button span { display: inline-block; }
@@ -841,6 +872,11 @@ dialog::backdrop { background: oklch(0.2 0.02 250 / 0.35); }
 @keyframes upd-glow { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 45%, transparent); } 100% { box-shadow: 0 0 0 6px transparent; } }
 /* Settings sections: one fixed height so switching tabs never resizes the dialog */
 .panes { min-height: 248px; }
+/* Settings: the title and tabs stay put; only the pane under them scrolls, its bar in the window's edge */
+#settings { overflow: hidden; }
+#settings > .dlg-body { height: 100%; box-sizing: border-box; grid-template-rows: auto auto minmax(0, 1fr); padding-bottom: 0; }
+#settings .panes { min-height: 0; overflow: hidden auto; scrollbar-width: thin; scrollbar-color: var(--border-strong) transparent;
+  margin-right: calc(-1 * var(--s6)); padding: 0 var(--s6) var(--s6) 0; }
 .pane[hidden], .set [hidden] { display: none; }
 .pane.in { animation: rise var(--t-base) var(--ease-out); }
 .keys { display: grid; grid-template-columns: auto auto 1fr; gap: 6px; align-items: center; align-content: start; font-size: 13px; }
@@ -1018,6 +1054,107 @@ html.app, html.app body { overflow: hidden; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after, ::backdrop { animation-duration: 1ms !important; animation-iteration-count: 1 !important; transition-duration: 1ms !important; }
 }
+/* Switch port: right of the device name (the MAC lives in Info now) */
+.sub #a-desc { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.lk { margin-left: auto; flex: none; display: inline-flex; align-items: baseline; gap: 6px; color: var(--muted); white-space: nowrap; }
+.lk[hidden] { display: none; }
+.lk .t { display: inline-flex; align-items: baseline; gap: 4px; }
+.lk i.ph { font-size: 14px; align-self: center; color: var(--faint); transition: color 240ms var(--ease-out); }
+.lk.found i.ph { color: var(--ok); }
+.lk b { font-weight: 600; color: var(--ink); }
+.lk .sep { color: var(--faint); }
+.lk .part { display: inline-block; }
+.lk.anim .part { opacity: 0; transform: translateX(-6px); animation: lkin 220ms var(--ease-out) forwards; animation-delay: calc(40ms + var(--i) * 60ms); }
+@keyframes lkin { to { opacity: 1; transform: none; } }
+.lk .wire { display: inline-block; position: relative; align-self: center; width: 40px; height: 2px; border-radius: 1px; background: var(--border); overflow: hidden; }
+.lk .wire::after { content: ""; position: absolute; inset: 0; width: 12px; border-radius: 1px; background: var(--accent); animation: lkflow 900ms cubic-bezier(0.45, 0, 0.55, 1) infinite; }
+@keyframes lkflow { from { transform: translateX(-12px); } to { transform: translateX(40px); } }
+.lk .secs { color: var(--faint); font-variant-numeric: tabular-nums; }
+.lk .vl, .lk .again { padding: 0 4px; margin: 0 -4px; border: 0; border-radius: var(--r-input); background: none; font: inherit; cursor: pointer; }
+.lk .vl { color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; }
+.lk span.vl { cursor: default; }
+.lk .again { margin: 0; color: var(--accent); }
+.lk button:hover { background: var(--hover); }
+.lk button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.lk .vl.tagged { color: var(--accent); }
+.lk input.vin { width: 46px; height: 20px; padding: 0 4px; border: 1px solid var(--accent); border-radius: var(--r-input); background: var(--surface); color: var(--ink);
+  font: inherit; font-weight: 600; text-align: center; outline: none; box-shadow: 0 0 0 1px var(--accent); }
+@media (prefers-reduced-motion: reduce) { .lk .wire::after { animation: none; width: 100%; opacity: 0.5; } .lk.anim .part { animation: none; opacity: 1; transform: none; } }
+
+/* IPv4 | IPv6 in Advanced: over the list's header row, where the "IP address" label was */
+#page-adv { position: relative; }
+#page-adv:has(.vseg:not([hidden])) .ahead { height: 26px; margin-bottom: var(--row-gap); }
+#page-adv:has(.vseg:not([hidden])) > .ahead > .host:first-of-type { visibility: hidden; }
+.vseg { position: absolute; left: 24px; top: 2px; z-index: 2; width: 132px; height: 26px; display: inline-grid; grid-auto-flow: column; grid-auto-columns: 1fr;
+  padding: 2px; border: 1px solid var(--border-strong); border-radius: var(--r-item); background: var(--bg); }
+.vseg[hidden] { display: none; }
+.vseg .thumb { position: absolute; top: 2px; bottom: 2px; left: 2px; width: calc(50% - 2px); border-radius: var(--r-input); background: var(--accent); transition: transform 220ms var(--ease-out); }
+.vseg:has(input[value="6"]:checked) .thumb { transform: translateX(100%); }
+.vseg label { position: relative; z-index: 1; display: grid; place-items: center; font-size: 13px; color: var(--muted); cursor: pointer; transition: color 180ms; }
+.vseg label:hover { color: var(--ink); }
+.vseg label:has(input:checked) { color: var(--accent-ink); font-weight: 600; }
+.vseg label:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 1px; border-radius: var(--r-input); }
+.vseg input { position: absolute; opacity: 0; pointer-events: none; }
+#page-adv.v6 > .ahead, #page-adv.v6 > .alist, .v6view { display: none; }
+#page-adv.v6 .v6view { display: block; }
+.slide-l { animation: slidel 240ms var(--ease-out); }
+.slide-r { animation: slider 240ms var(--ease-out); }
+@keyframes slidel { from { opacity: 0; transform: translateX(24px); } }
+@keyframes slider { from { opacity: 0; transform: translateX(-24px); } }
+.v6view .ahead { justify-content: flex-end; }
+.onoff { width: 98px; height: 26px; }
+.onoff .choice span { font-size: 12px; }
+.onoff:has(input[value=off]:checked) .thumb { transform: translateX(100%); }
+.v6body { display: grid; grid-template-rows: 1fr; transition: grid-template-rows 260ms var(--ease-out), opacity 200ms var(--ease-out); }
+.v6body > div { min-height: 0; overflow: hidden; }
+.v6view.off .v6body { grid-template-rows: 0fr; opacity: 0; }
+.v6row { display: flex; align-items: center; gap: 4px; height: calc(var(--row-h) + 6px); padding-bottom: 6px; box-sizing: border-box; }
+.v6row .addr { flex: 1 1 0; min-width: 0; height: var(--row-h); display: flex; align-items: center; padding: 0 10px; border: 1px solid var(--border); border-radius: var(--r-input);
+  font-variant-numeric: tabular-nums; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.v6row.main .addr { color: var(--ink); font-weight: 600; }
+.v6row .src { width: 98px; flex: none; height: 22px; margin-left: 6px; display: inline-grid; place-items: center; border-radius: var(--r-input); background: var(--hover); color: var(--muted); font-size: 12px; }
+.v6none { margin: 0; font-size: 13px; color: var(--muted); }
+.v6off { display: grid; grid-template-rows: 0fr; opacity: 0; transition: grid-template-rows 260ms var(--ease-out), opacity 200ms var(--ease-out) 60ms; }
+.v6off > p { min-height: 0; overflow: hidden; margin: 0; font-size: 13px; color: var(--muted); }
+.v6view.off .v6off { grid-template-rows: 1fr; opacity: 1; }
+@media (prefers-reduced-motion: reduce) { .v6body, .v6off, .vseg .thumb { transition: none; } .slide-l, .slide-r { animation: none; } }
+
+/* Profiles: the first row of IP & DNS */
+.pfctl { position: relative; }
+.pfsel { width: var(--octets-w); height: var(--row-h); padding: 0 10px; display: flex; align-items: center; gap: 8px; border: 1px solid var(--border-strong); border-radius: var(--r-input);
+  background: var(--surface); color: var(--ink); font: inherit; cursor: pointer; text-align: left; transition: border-color 140ms, box-shadow 140ms; }
+.pfsel:hover { border-color: color-mix(in oklch, var(--accent) 45%, var(--border-strong)); }
+.pfsel[aria-expanded=true], .pfsel:focus-visible, .pfsel:focus-within { outline: none; border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.pfsel > i { font-size: 16px; color: var(--muted); }
+.pfsel .n { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: inline-block; position: relative; }
+.pfsel .n.custom { color: var(--muted); }
+.pfsel .caret { transition: transform 180ms var(--ease-out); }
+.pfsel[aria-expanded=true] .caret { transform: rotate(180deg); }
+.pfsel input { flex: 1; min-width: 0; height: 100%; border: 0; background: none; color: var(--ink); font: inherit; outline: none; }
+.pflist { position: absolute; left: 0; top: calc(var(--row-h) + 4px); z-index: 6; width: var(--octets-w); max-height: 260px; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--border-strong) transparent; padding: 4px; display: grid; border: 1px solid var(--border);
+  border-radius: var(--r-item); background: var(--surface); box-shadow: 0 10px 28px oklch(0 0 0 / 0.28); transform-origin: 30% 0; animation: pfin 160ms var(--ease-out); }
+.pflist[hidden] { display: none; }
+@keyframes pfin { from { opacity: 0; transform: translateY(-4px) scale(0.98); } }
+.pflist .pfrow { display: flex; align-items: center; border-radius: var(--r-input); }
+.pflist .pfrow:hover, .pflist .pfrow:focus-within { background: var(--hover); }
+.pflist .pick { flex: 1; min-width: 0; display: grid; grid-template-columns: 18px 1fr; column-gap: 8px; align-items: center; padding: 6px 8px; border: 0; background: none; color: var(--ink);
+  font: inherit; text-align: left; cursor: pointer; outline: none; }
+.pflist .pick > span, .pflist small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pflist .pick i { font-size: 15px; color: var(--muted); grid-row: span 2; }
+.pflist .cur .pick i { color: var(--accent); }
+.pflist small { grid-column: 2; color: var(--faint); font-size: 12px; font-variant-numeric: tabular-nums; }
+.pflist .del { width: 28px; height: 28px; margin-right: 2px; display: grid; place-items: center; border: 0; border-radius: var(--r-input); background: none; color: var(--faint); cursor: pointer; opacity: 0; }
+.pflist .pfrow:hover .del, .pflist .del:focus-visible { opacity: 1; }
+.pflist .del:hover { color: var(--bad); }
+.pflist .go { margin-right: 0; }
+.pflist .go:hover { color: var(--accent); }
+.pflist .pfmove { position: sticky; bottom: -4px; display: grid; grid-template-columns: 1fr 1fr; margin: 0 -4px -4px; padding: 4px; border-top: 1px solid var(--border); background: var(--surface); }
+.pflist .pfmove .pick { border-radius: var(--r-input); }
+.pflist .pfmove .pick i { grid-row: auto; }
+.pflist .pfmove .pick:is(:hover, :focus-visible):not(:disabled) { background: var(--hover); }
+.pflist .pfmove .pick:disabled { opacity: 0.45; cursor: default; }
+.pflist hr { border: 0; border-top: 1px solid var(--border); margin: 4px 0; }
+@media (prefers-reduced-motion: reduce) { .pflist { animation: none; } .pfsel .caret { transition: none; } }
 </style>
 </head>
 <body>
@@ -1048,7 +1185,7 @@ html.app, html.app body { overflow: hidden; }
             <span class="winbtns" data-win><button class="icon-btn close" id="win-close" title="Hide to tray" aria-label="Hide to tray"><i class="ph ph-x"></i></button></span>
             <p class="sub">
               <span class="desc" id="a-desc"></span>
-              <button class="kv copy" id="mac-kv" title="MAC address · click to copy" aria-label="MAC address, click to copy"><i class="ph ph-barcode k" aria-hidden="true"></i><span class="v" id="a-mac"></span></button>
+              <span class="lk" id="a-sw" aria-live="polite" hidden><i class="ph ph-network" aria-hidden="true"></i><span class="t"></span></span>
             </p>
           </div>
           <div class="menu" id="tools" role="menu" style="right:0; top:36px">
@@ -1079,6 +1216,11 @@ html.app, html.app body { overflow: hidden; }
         <div class="pages">
         <div class="page" id="page-ip" data-page="ip" role="tabpanel">
         <div class="grid form" role="group" aria-label="IP">
+          <span class="lbl" data-t="profile">Profile</span>
+          <div class="ctl"><div class="pfctl">
+            <button class="pfsel" id="pf-sel" aria-haspopup="listbox" aria-expanded="false"><i class="ph ph-stack"></i><span class="n"></span><i class="ph ph-caret-down caret"></i></button>
+            <div class="pflist" id="pf-list" role="listbox" hidden></div></div>
+            <span class="ext"><button class="slot-btn" id="pf-save" title="Save this setup as a profile" aria-label="Save this setup as a profile"><i class="ph ph-plus"></i></button></span></div>
           <span class="lbl">IP</span>
           <div class="ctl">
             <div class="seg" role="radiogroup" aria-label="IP">
@@ -1115,6 +1257,15 @@ html.app, html.app body { overflow: hidden; }
         <div class="page" id="page-adv" data-page="adv" role="tabpanel" hidden>
           <div class="ahead" aria-hidden="true"><span class="ord"></span><span class="host">IP address</span><span class="slash"></span><span class="cidr">CIDR</span><span class="to"></span><span class="host">Gateway</span></div>
           <div class="alist" id="adv-list" role="list" aria-label="Addresses"></div>
+          <div class="vseg" role="radiogroup" aria-label="Show addresses" hidden><span class="thumb"></span>
+            <label><input type="radio" name="vv" value="4" checked>IPv4</label><label><input type="radio" name="vv" value="6">IPv6</label></div>
+          <div class="v6view" aria-label="IPv6">
+            <div class="ahead"><div class="seg onoff" role="radiogroup" aria-label="IPv6 on this adapter"><span class="thumb"></span>
+              <label class="choice"><input type="radio" name="v6on" value="on"><span data-t="on">On</span></label>
+              <label class="choice"><input type="radio" name="v6on" value="off"><span data-t="off">Off</span></label></div></div>
+            <div class="v6body"><div></div></div>
+            <div class="v6off"><p></p></div>
+          </div>
         </div>
         <div class="page share" id="page-share" data-page="share" role="tabpanel" hidden>
           <div class="sh-link" id="sh-link"><div class="sh-ends">
@@ -1225,10 +1376,11 @@ html.app, html.app body { overflow: hidden; }
               <h3 id="s-title" data-t="settings">Settings</h3>
               <button type="button" class="icon-btn" id="s-close" title="Back (Esc)" aria-label="Back"><i class="ph ph-x"></i></button>
             </div>
-            <div class="seg opt tabs" role="tablist" aria-label="Settings sections" style="--n: 3">
+            <div class="seg opt tabs" role="tablist" aria-label="Settings sections" style="--n: 4">
               <span class="thumb"></span>
               <label class="choice"><input type="radio" name="stab" value="general" checked><i class="ph ph-sliders"></i><span data-t="general">General</span></label>
               <label class="choice"><input type="radio" name="stab" value="keys"><i class="ph ph-keyboard"></i><span data-t="keys">Shortcuts</span></label>
+              <label class="choice"><input type="radio" name="stab" value="feedback"><i class="ph ph-chat-circle-dots"></i><span data-t="feedback">Feedback</span></label>
               <label class="choice"><input type="radio" name="stab" value="about"><i class="ph ph-info"></i><span data-t="about">About</span></label>
             </div>
             <div class="panes">
@@ -1251,8 +1403,14 @@ html.app, html.app body { overflow: hidden; }
                 <span class="lbl" data-t="admin" data-win>Run as admin</span>
                 <div class="seg opt" role="radiogroup" aria-label="Run as administrator" data-win style="--n: 2">
                   <span class="thumb"></span>
-                  <label class="choice" data-tip="UAC prompt for each change"><input type="radio" name="admin" value="ask" checked><span data-t="adminAsk">When needed</span></label>
-                  <label class="choice" data-tip="One UAC prompt when Octet starts"><input type="radio" name="admin" value="always"><span data-t="adminAlways">Always</span></label>
+                  <label class="choice" id="admin-ask"><input type="radio" name="admin" value="ask" checked><span data-t="adminAsk">When needed</span></label>
+                  <label class="choice" id="admin-open"><input type="radio" name="admin" value="always"><span data-t="adminAlways">When I open it</span></label>
+                </div>
+                <span class="lbl" data-t="logon" data-win>At startup</span>
+                <div class="seg opt" role="radiogroup" aria-label="Start with Windows" data-win style="--n: 2">
+                  <span class="thumb"></span>
+                  <label class="choice"><input type="radio" name="logon" value="0" checked><span data-t="off">Off</span></label>
+                  <label class="choice" id="logon-tray"><input type="radio" name="logon" value="1"><span data-t="logonTray">Open in tray</span></label>
                 </div>
                 <span class="lbl" data-t="hidden" id="s-hidden-lbl">Hidden</span>
                 <div class="stack" id="s-hidden"></div>
@@ -1260,7 +1418,7 @@ html.app, html.app body { overflow: hidden; }
                 <div class="upd mem"><span class="upd-say"><i class="ph ph-clock-counter-clockwise"></i><span class="t" id="s-mem" tabindex="-1" aria-live="polite"></span></span><button type="button" id="s-mem-clear"><span data-t="clear">Clear</span></button></div>
                 <h4><i class="ph ph-arrow-circle-up" aria-hidden="true"></i><span data-t="sgUpd">Updates</span></h4>
                 <span class="lbl" data-t="version">Version</span>
-                <div class="upd" id="s-upd"><span class="upd-say"><i class="ph"></i><span class="t"></span><span class="pct"></span></span><button type="button" id="s-upd-go"><span></span></button><span class="upd-bar"></span></div>
+                <div class="upd" id="s-upd"><span class="upd-say"><i class="ph"></i><span class="t" role="status"></span><span class="pct"></span></span><button type="button" id="s-upd-go"><span></span></button><span class="upd-bar"></span></div>
                 <span id="s-upd-notes-gap" hidden></span>
                 <ul class="upd-notes" id="s-upd-notes" hidden></ul>
                 <span class="lbl" data-t="updAuto">Auto-check</span>
@@ -1269,9 +1427,6 @@ html.app, html.app body { overflow: hidden; }
                   <label class="choice"><input type="radio" name="updauto" value="0" checked><span data-t="off">Off</span></label>
                   <label class="choice"><input type="radio" name="updauto" value="1"><span data-t="atStart">When Octet starts</span></label>
                 </div>
-                <h4><i class="ph ph-chat-circle-dots" aria-hidden="true"></i><span data-t="feedback">Feedback</span></h4>
-                <span class="lbl" data-t="fbLbl">Report</span>
-                <div class="upd"><span class="upd-say"><i class="ph ph-github-logo"></i><span class="t" id="fb-row"></span></span><button type="button" id="fb-open"><span data-t="fbWrite">Write</span></button></div>
               </div>
               <div class="pane keys" data-pane="keys" hidden>
                 <h4><i class="ph ph-app-window" aria-hidden="true"></i><span data-t="kgAll">Anywhere</span></h4>
@@ -1288,23 +1443,35 @@ html.app, html.app body { overflow: hidden; }
                 <kbd>.</kbd><kbd>&larr; &rarr;</kbd><span data-t="kOctet">Move between octets</span>
                 <kbd>:</kbd><span></span><span data-t="kPort">Add a port (Ping)</span>
               </div>
+              <div class="pane fb" data-pane="feedback" hidden>
+                <div class="fb-hero"><span class="fb-tile" id="fb-tile"><i class="ph ph-bug"></i></span>
+                  <div><b id="fb-title"></b><p class="fb-sub" id="fb-sub"></p></div></div>
+                <div class="seg opt fb-kind" role="radiogroup" aria-label="Kind of feedback" style="--n: 2">
+                  <span class="thumb"></span>
+                  <label class="choice"><input type="radio" name="fbkind" value="fix" checked><i class="ph ph-bug"></i><span data-t="fbBug">A problem</span></label>
+                  <label class="choice"><input type="radio" name="fbkind" value="idea"><i class="ph ph-lightbulb"></i><span data-t="fbIdea">An idea</span></label>
+                </div>
+                <div class="fb-box"><textarea id="fb-text" rows="6" maxlength="4000" aria-label="Message"></textarea><span class="fb-count" id="fb-count"></span></div>
+                <div class="fb-foot"><p class="fb-say" id="fb-say" aria-live="polite"></p>
+                  <button class="btn primary" type="button" id="fb-send"><i class="ph ph-paper-plane-tilt"></i><span data-t="fbSend">Send</span></button></div>
+              </div>
               <div class="pane about" data-pane="about" hidden>
                 <div class="brand">
                   <img src="icon.png" alt="" width="40" height="40">
                   <div class="brand-name"><b>Octet</b><span class="ver" id="s-version"></span><button type="button" class="link" data-link="releases" data-t="relNotes">Release notes</button></div>
-                  <span class="muted" data-t="tagline">IPv4 and DNS settings, in seconds.</span>
+                  <span class="muted" data-t="tagline">IP, DNS and the switch port, in seconds.</span>
                 </div>
                 <div class="set">
                   <span class="lbl" data-t="license">License</span>
                   <span class="val">MIT · <button type="button" class="link" data-link="notices" data-t="notices">Third-party notices</button></span>
                   <span class="lbl" data-t="source">Source</span>
-                  <span class="val"><button type="button" class="link" data-link="repo">github.com/MrTomato77/octet</button> · <button type="button" class="link" data-link="issue" data-t="report">Report a problem</button></span>
+                  <span class="val"><button type="button" class="link" data-link="repo">github.com/octet-app/octet</button> · <button type="button" class="link" id="s-report" data-t="report">Report a problem</button></span>
                   <span class="lbl" data-t="sysInfo">System</span>
                   <span class="val"><span class="muted" id="s-sys"></span><button type="button" class="link" id="s-sys-copy" data-t="copy">Copy</button></span>
                   <span class="lbl" id="s-news-lbl"></span>
                   <div class="val news"><ul id="s-news"></ul></div>
                   <span class="lbl" data-t="privacy">Privacy</span>
-                  <span class="val muted" data-t="privacyText">No telemetry, no server of its own. It only checks your network around Apply (ARP, ping) and looks up the gateway. Device makers come from a list built into the app.</span>
+                  <span class="val muted" data-t="privacyText">No telemetry, no server of its own. It checks your network around Apply (ARP, ping) and listens for the switch's CDP/LLDP. Public IP and the speed test ask Cloudflare. Device makers come from a list built into the app.</span>
                   <span class="lbl" data-t="credits">Credits</span>
                   <span class="val muted"><span data-t="inspired">Inspired by</span> <button type="button" class="link" data-link="simpleip">Simple IP Config</button></span>
                 </div>
@@ -1319,25 +1486,6 @@ html.app, html.app body { overflow: hidden; }
 <p class="note">Layout demo with sample data. Nothing here touches the network. Try: switch adapters, Manual, typing octets (3 digits or "." moves on, arrow keys cross), the "..." tools menu, Settings.</p>
 
 
-<dialog id="fb" aria-labelledby="fb-title">
-  <form method="dialog">
-    <div class="dlg-body fb-body">
-      <span class="ask-ic fb-ic"><i class="ph ph-chat-circle-dots"></i></span>
-      <div class="fb-head"><h3 id="fb-title" data-t="feedback">Feedback</h3><p id="fb-sub"></p></div>
-      <div class="seg opt fb-kind" role="radiogroup" aria-label="Kind of feedback" style="--n: 2">
-        <span class="thumb"></span>
-        <label class="choice"><input type="radio" name="fbkind" value="fix" checked><i class="ph ph-bug"></i><span data-t="fbBug">A problem</span></label>
-        <label class="choice"><input type="radio" name="fbkind" value="idea"><i class="ph ph-lightbulb"></i><span data-t="fbIdea">An idea</span></label>
-      </div>
-      <textarea id="fb-text" rows="6" maxlength="4000" aria-label="Message"></textarea>
-      <p class="fb-say" id="fb-say" aria-live="polite"></p>
-    </div>
-    <div class="dlg-foot ask-foot">
-      <button class="btn" value="no" id="fb-no">Cancel</button>
-      <button class="btn primary" type="button" id="fb-send"><i class="ph ph-paper-plane-tilt"></i><span data-t="fbSend">Send</span></button>
-    </div>
-  </form>
-</dialog>
 <dialog id="ask">
   <form method="dialog">
     <div class="dlg-body ask-body">
@@ -1356,7 +1504,7 @@ html.app, html.app body { overflow: hidden; }
 const adapters = [
   { id: 1, name: "Wi-Fi", ssid: "Office-5G", phy: "802.11be", mhz: 6115, speed: 2882e6, desc: "Qualcomm FastConnect 7800 Wi-Fi 7 High Band Simultaneous (HBS) Network Adapter",
     mac: "02-00-00-00-00-01", state: "up", dhcpServer: "10.0.0.1", leaseGot: Date.now() - 4 * 3600e3, leaseEnds: Date.now() + 3 * 3600e3 + 17 * 60e3,
-    suffix: "corp.local", ipv6: ["fe80::1c2a:5ff:fe3b:9a01"], wifi: { signal: 82, bssid: "5C-E9-31-7A-10-C4", security: "WPA3-Personal" },
+    suffix: "corp.local", ipv6: ["fe80::1c2a:5ff:fe3b:9a01"], ipv6On: true, wifi: { signal: 82, bssid: "5C-E9-31-7A-10-C4", security: "WPA3-Personal" },
     cfg: { ipAuto: true, address: "10.0.1.124", subnet: "255.255.254.0", gateway: "10.0.0.1", dnsAuto: true, dns1: "8.8.8.8", dns2: "8.8.4.4", register: true } },
   { id: 2, name: "Ethernet", desc: "Realtek USB GbE Family Controller", mac: "02-00-00-00-00-02", state: "down", dhcpServer: "",
     cfg: { ipAuto: false, address: "192.168.50.20", subnet: "255.255.255.0", gateway: "192.168.50.254", dnsAuto: false, dns1: "192.168.50.254", dns2: "1.1.1.1", register: true } },
@@ -1379,7 +1527,16 @@ const firstVisible = () => adapters.findIndex(a => !hidden.has(a.id));
 const L = (en, th) => lang === "th" ? th : en;
 // Inside Octet, Tauri is here and the sample list above is replaced by this machine's adapters.
 const tauri = window.__TAURI__, invoke = tauri?.core.invoke;
-document.getElementById("win-close").onclick = () => tauri?.window.getCurrentWindow().hide();
+// In the tray nobody watches: Ping sleeps and a speed test stops. WebView2 doesn't always mark a hidden
+// window as document.hidden, so X says so itself. Sharing keeps being checked: that's why X hides, not quits.
+let inTray = false;
+document.getElementById("win-close").onclick = () => {
+  inTray = true;
+  if (speed.state === "run") speedEnd("stopped");
+  tauri?.window.getCurrentWindow().hide();
+};
+// Back from the tray (or the minimised taskbar): the window gets focus.
+window.addEventListener("focus", () => { if (inTray) { inTray = false; wakeProbe(); } });
 // Drag the window by the top strip or the header's empty space (on the element itself, not its buttons).
 document.addEventListener("mousedown", e => {
   if (e.button === 0 && e.target.hasAttribute?.("data-tauri-drag-region")) tauri?.window.getCurrentWindow().startDragging();
@@ -1417,6 +1574,9 @@ const demoInvoke = (cmd, a = {}) => new Promise((res, rej) => setTimeout(() => {
   if (cmd === "vendor") return res(demo.vendors[a.mac.replace(/[^0-9A-F]/gi, "").slice(0, 6).toUpperCase()] ?? null);
   if (cmd === "hostname") return res(demo.names[a.address] ?? demo.taken[a.address]?.[1] ?? null);
   if (cmd === "public_ip") return demo.outcome === "fail" ? rej("offline") : res(demoWho);   // Cloudflare's view of the connection, as the speed test gets it
+  if (cmd === "vpn_ranges") return res([{ name: "Tailscale", desc: "Tailscale Tunnel", source: "100.101.5.7", ip: "10.20.30.0", prefix: 24, tunnel: true },
+    { name: "Head office", desc: "Head office", source: "10.77.0.5", ip: "192.168.60.0", prefix: 24, tunnel: true }]);
+  if (cmd === "route_source") return res(a.address.startsWith("10.20.") ? "100.101.5.7" : adapters[0].cfg.address);   // the VPN carries 10.20.x
   if (cmd === "scan_host") {
     const [n3, h] = [a.address.split(".").slice(0, 3).join("."), +a.address.split(".")[3]];
     const me = adapters.find(x => x.cfg.address === a.address), gw = adapters.some(x => x.cfg.gateway === a.address);
@@ -1438,37 +1598,61 @@ const demoInvoke = (cmd, a = {}) => new Promise((res, rej) => setTimeout(() => {
     return res(kind.includes(a.port) ? { open: 1 + (h + a.port) % 6 } : null);
   }
   if (cmd === "tcping") return res(a.port === 9 ? null : a.port === 23 ? { closed: 2 } : { open: /^(10|192\.168)\./.test(a.address) ? 2 + Math.floor(Math.random() ** 3 * 6) : 16 + Math.floor(Math.random() ** 2 * 9) });
+  // Scan's network search: only a few 192.168 networks are out there (plus the adapters' own gateways).
+  if (cmd === "ping" && /^192\.168\.\d+\.(1|254)$/.test(a.address) && ![30, 88].includes(+a.address.split(".")[2])
+    && !adapters.some(x => x.cfg.gateway === a.address)) return res(null);
   if (cmd === "ping") return res(demo.pingFail && a.address !== "8.8.8.8" || demo.proxyArp && a.address !== adapters[sel].cfg.gateway ? null : { ms: /^(10|192\.168)\./.test(a.address) ? 1 + Math.floor(Math.random() ** 3 * 5) : 14 + Math.floor(Math.random() ** 2 * 8), ttl: /^(10|192\.168)\./.test(a.address) ? 64 : 117 });
   // Sharing: the RB5009 asks for an address and turns up in the shared range; a phone joins a little later.
   if (cmd === "neighbours") { const b = (sharing()?.scope || "192.168.137.1").split(".").slice(0, 3).join("."), t = (Date.now() - (sharing()?.at || 0)) / 1000;
     return res([t > 2 && [b + ".23", "D0-EA-11-5E-FD-33"], t > 2 && ["192.168.88.1", "D0-EA-11-5E-FD-33"], t > 8 && [b + ".88", "3C-22-FB-10-0A-91"]].filter(Boolean)); }   // an old /24 lingers, as Windows keeps it
   // MNDP: the router announces itself as soon as the cable is in, before it has an address on this side.
   if (cmd === "mndp") return res(adapters[sel]?.state === "up" ? [{ mac: "D0-EA-11-5E-FD-39", identity: "MikroTik", version: "7.16.2 (stable)", board: "RB5009UG+S+", address: "192.168.88.1", from: "192.168.88.1" }, { mac: "6C-3B-6B-D9-90-61", identity: "Office", version: "7.20.2 (stable)", board: "RB2011UiAS-2HnD", address: "10.0.0.1", from: "10.0.0.1" }] : []);
+  if (cmd === "switch_port") return res({ proto: "lldp", switch: "10WIN", port: "ether5", model: "MikroTik RB5009UG+S+", vlan: 10, mgmt: "192.168.10.254", mac: "D0-EA-11-5E-FD-39" });
   if (cmd === "change") {
-    if (demo.outcome === "cancel") return rej("Cancelled");
+    if (demo.outcome === "cancel") return rej("Cancelled: administrator permission was not given");
     if (demo.outcome === "fail") return rej("The object already exists.");
     const r = a.request, x = r.op === "share" && r.on && adapters[sel];   // demo adapters carry no index
     if (x) x.cfg.address = r.scope;   // like Windows: sharing pins the adapter to its address
+    if (r.op === "vlan") adapters[sel].vlan = r.id;
+    if (r.op === "ipv6") { const y = adapters[sel]; y.ipv6On = r.on; y.ipv6 = r.on ? ["fe80::1c2a:5ff:fe3b:9a01"] : []; }
     return res();
   }
+  if (cmd === "make_shortcut") return res(a.title + ".lnk");
+  if (cmd === "save_profiles") return res("C:\\Users\\you\\Downloads\\Octet-profiles.json");
   rej(`demo: ${cmd}`);
-}, cmd === "change" ? 900 : cmd === "scan_host" ? 40 + Math.random() * 160 : cmd === "public_ip" ? 700
+}, cmd === "change" ? 900 : cmd === "switch_port" ? 3400 : cmd === "scan_host" ? 40 + Math.random() * 160 : cmd === "public_ip" ? 700
   // A name nobody answers for takes seconds on a real network (DNS, LLMNR and NetBIOS all time out).
   : cmd === "hostname" && !(demo.names[a.address] ?? demo.taken[a.address]) ? 2500 : 300));
 const net = (cmd, args) => tauri ? invoke(cmd, args) : demoInvoke(cmd, args);
 // The first read starts here, so it runs while the rest of the page is built; the first reload() takes it.
 let firstRead = tauri ? invoke("read_adapters") : null;
 firstRead?.catch(() => {});   // its error is reported by that reload(), not as an unhandled rejection
+let adapterReadTail = null;
 async function reload() {
-  const id = adapters[sel]?.id;
-  const read = firstRead || invoke("read_adapters");
-  firstRead = null;
-  adapters.splice(0, adapters.length, ...await read);
-  const i = adapters.findIndex(a => a.id === id && !hidden.has(a.id));
-  sel = i >= 0 ? i : firstVisible();
-  keep("octet-rows", adapters.filter(a => !hidden.has(a.id)).length);   // next launch draws this many skeleton rows
+  // Readback requested after a write needs its own snapshot, after any earlier refresh.
+  const previousRead = adapterReadTail;
+  let release;
+  const turn = adapterReadTail = new Promise(resolve => { release = resolve; });
+  try {
+    if (previousRead) await previousRead;
+    const read = firstRead || invoke("read_adapters");
+    firstRead = null;
+    const fresh = await read;
+    // The adapter selected when the read completes owns the current draft.
+    const previous = adapters[sel];
+    adapters.splice(0, adapters.length, ...fresh);
+    const i = adapters.findIndex(a => a.id === previous?.id && !hidden.has(a.id));
+    sel = i >= 0 ? i : firstVisible();
+    if (i >= 0) syncAdapterDraft(cfgOf(previous), cfgOf(adapters[i]));
+    keep("octet-rows", adapters.filter(a => !hidden.has(a.id)).length);   // next launch draws this many skeleton rows
+    return i >= 0;
+  } finally {
+    if (adapterReadTail === turn) adapterReadTail = null;
+    release();
+  }
 }
 const change = request => net("change", { request });
+let unseen = false, trayTold = "";   // profiles picked outside the window: see pfApply, trayTell
 let sel = 0, draft = null, applies = 0, lang = pref("octet-lang") || (navigator.language.startsWith("th") ? "th" : "en");
 
 const T = {
@@ -1476,15 +1660,15 @@ const T = {
     hide: "Hide from list", ncpa: mac ? "Network Settings" : "Network Connections",
     manual: "Manual", ip: "IP address", subnet: "Subnet mask", gateway: "Gateway", auto: "Automatic",
     dns1: "Preferred", dns2: "Alternate", register: "Register in DNS", revert: "Revert", apply: "Apply",
-    theme: "Theme", language: "Language", hidden: "Hidden", system: "System", light: "Light", dark: "Dark", admin: "Run as admin", adminAsk: "When needed", adminAlways: "Always",
+    theme: "Theme", language: "Language", hidden: "Hidden", system: "System", light: "Light", dark: "Dark", admin: "Run as admin", adminAsk: "When needed", adminAlways: "When I open it", logon: "At startup", logonTray: "Open in tray",
     general: "General", keys: "Shortcuts", about: "About", kApply: "Apply changes", kRefresh: mac ? "Read adapters again" : "Read adapters again (or Ctrl R)",
     kSide: "Expand or collapse the sidebar", kCopy: "Copy the whole configuration", kPaste: "Paste a whole configuration",
     kOctet: "Move between octets", kEsc: "Close a menu, a view or the sidebar", kSpeed: "Open or close the speed test", kPort: "Add a port (Ping)",
     kgAll: "Anywhere", kgCfg: "The whole configuration", kgType: "Typing an address", updAuto: "Auto-check", sgLook: "Appearance", sgAccess: "Access and memory", sgUpd: "Updates", version: "Version", off: "Off", atStart: "When Octet starts", relNotes: "Release notes", scanMem: "Scan memory", clear: "Clear",
-    report: "Report a problem", feedback: "Feedback", fbBug: "A problem", fbLbl: "Report", fbWrite: "Write", fbIdea: "An idea", fbSend: "Send", sysInfo: "System", copy: "Copy", tagline: "IPv4 and DNS settings, in seconds.",
+    report: "Report a problem", feedback: "Feedback", fbBug: "A problem", fbIdea: "An idea", fbSend: "Send", sysInfo: "System", copy: "Copy", tagline: "IP, DNS and the switch port, in seconds.",
     license: "License", notices: "Third-party notices", source: "Source", 
-    privacy: "Privacy", privacyText: "No telemetry, no server of its own. It only checks your network around Apply (ARP, ping) and looks up the gateway. Device makers come from a list built into the app.", credits: "Credits", inspired: "Inspired by",
-    up: "Connected", down: "Disconnected", disabled: "Disabled", noChanges: "No changes", tabIp: "IP & DNS", tabAdv: "Advanced", tabShare: "Share", tabProbe: "Ping", tabScan: "Scan", tabInfo: "Info", pAvg: "Avg", pMax: "Max", pJit: "Jitter", pLoss: "Loss",
+    privacy: "Privacy", privacyText: "No telemetry, no server of its own. It checks your network around Apply (ARP, ping) and listens for the switch's CDP/LLDP. Public IP and the speed test ask Cloudflare. Device makers come from a list built into the app.", credits: "Credits", inspired: "Inspired by",
+    up: "Connected", down: "Disconnected", disabled: "Disabled", noChanges: "No changes", profile: "Profile", on: "On", tabIp: "IP & DNS", tabAdv: "Advanced", tabShare: "Share", tabProbe: "Ping", tabScan: "Scan", tabInfo: "Info", pAvg: "Avg", pMax: "Max", pJit: "Jitter", pLoss: "Loss",
     kPages: "Go to a page", speedTest: "Speed test", isp: "ISP", cfServer: "Cloudflare", data: "Data", ping: "Ping", jitter: "Jitter", loadDown: "Loaded down", loadUp: "Loaded up", underLoad: "Under load", 
     metric: "Metric", 
     changes: n => `${n} change${n > 1 ? "s" : ""} not applied`, applied: n => `Applied to ${n}`, disable: "Disable adapter", enable: "Enable adapter",
@@ -1493,15 +1677,15 @@ const T = {
     hide: "ซ่อน", ncpa: mac ? "Network Settings" : "Network Connections",
     manual: "กำหนดเอง", ip: "IP address", subnet: "Subnet mask", gateway: "Gateway", auto: "อัตโนมัติ",
     dns1: "DNS หลัก", dns2: "DNS สำรอง", register: "Register ใน DNS", revert: "ย้อนกลับ", apply: "บันทึก",
-    theme: "ธีม", language: "ภาษา", hidden: "ที่ซ่อนไว้", system: "ตามระบบ", light: "สว่าง", dark: "มืด", admin: "สิทธิ์ Admin", adminAsk: "ขอเมื่อต้องใช้", adminAlways: "ทุกครั้ง",
+    theme: "ธีม", language: "ภาษา", hidden: "ที่ซ่อนไว้", system: "ตามระบบ", light: "สว่าง", dark: "มืด", admin: "สิทธิ์ Admin", adminAsk: "ขอเมื่อต้องใช้", adminAlways: "เมื่อเปิดเอง", logon: "ตอนเปิดเครื่อง", logonTray: "เปิดใน tray",
     general: "ทั่วไป", keys: "คีย์ลัด", about: "เกี่ยวกับ", kApply: "บันทึก", kRefresh: mac ? "รีเฟรชรายการ" : "รีเฟรชรายการ (หรือ Ctrl R)",
     kSide: "ย่อ/ขยายแถบซ้าย", kCopy: "คัดลอกค่าทั้งหมด", kPaste: "วางค่าทั้งหมด",
     kOctet: "ไปช่องถัดไป", kEsc: "ปิดเมนู หน้าที่เปิดอยู่ หรือแถบซ้าย", kSpeed: "เปิด/ปิด Speed Test", kPort: "ใส่พอร์ต (หน้า Ping)",
     kgAll: "ใช้ได้ทุกหน้า", kgCfg: "ค่าทั้งหมด", kgType: "ตอนพิมพ์ IP", updAuto: "ตรวจอัตโนมัติ", sgLook: "การแสดงผล", sgAccess: "สิทธิ์และความจำ", sgUpd: "อัปเดต", version: "เวอร์ชัน", off: "ปิด", atStart: "ตอนเปิด Octet", relNotes: "บันทึกการเปลี่ยนแปลง", scanMem: "ความจำ Scan", clear: "ล้าง",
-    report: "แจ้งปัญหา", feedback: "ส่งความเห็น", fbBug: "ปัญหา", fbLbl: "แจ้งเรา", fbWrite: "เขียน", fbIdea: "ไอเดีย", fbSend: "ส่ง", sysInfo: "ระบบ", copy: "คัดลอก", tagline: "ตั้งค่า IPv4 และ DNS ได้ในไม่กี่วินาที",
+    report: "แจ้งปัญหา", feedback: "ส่งความเห็น", fbBug: "ปัญหา", fbIdea: "ไอเดีย", fbSend: "ส่ง", sysInfo: "ระบบ", copy: "คัดลอก", tagline: "ตั้ง IP, DNS และดูพอร์ต Switch ได้ในไม่กี่วินาที",
     license: "License", notices: "ไลบรารีที่ใช้", source: "Source code", 
-    privacy: "ความเป็นส่วนตัว", privacyText: "ไม่เก็บข้อมูลการใช้งาน และไม่มีเซิร์ฟเวอร์ของตัวเอง แค่เช็กเครือข่ายตอนบันทึก (ARP, ping) และดูข้อมูล Gateway ส่วนชื่อผู้ผลิตอุปกรณ์มาจากรายชื่อที่อยู่ในแอป", credits: "เครดิต", inspired: "ได้แรงบันดาลใจจาก",
-    up: "เชื่อมต่อแล้ว", down: "ไม่ได้เชื่อมต่อ", disabled: "ปิดอยู่", noChanges: "ยังไม่ได้แก้อะไร", tabIp: "IP & DNS", tabAdv: "ขั้นสูง", tabShare: "แชร์เน็ต", tabProbe: "Ping", tabScan: "หา IP", tabInfo: "ข้อมูล", pAvg: "เฉลี่ย", pMax: "สูงสุด", pJit: "Jitter", pLoss: "หลุด",
+    privacy: "ความเป็นส่วนตัว", privacyText: "ไม่เก็บข้อมูลการใช้งาน และไม่มีเซิร์ฟเวอร์ของตัวเอง เช็กเครือข่ายตอนบันทึก (ARP, ping) และฟัง CDP/LLDP จาก Switch ส่วน Public IP และทดสอบความเร็วถาม Cloudflare ชื่อผู้ผลิตอุปกรณ์มาจากรายชื่อที่อยู่ในแอป", credits: "เครดิต", inspired: "ได้แรงบันดาลใจจาก",
+    up: "เชื่อมต่อแล้ว", down: "ไม่ได้เชื่อมต่อ", disabled: "ปิดอยู่", noChanges: "ยังไม่ได้แก้อะไร", profile: "โปรไฟล์", on: "เปิด", tabIp: "IP & DNS", tabAdv: "ขั้นสูง", tabShare: "แชร์เน็ต", tabProbe: "Ping", tabScan: "หา IP", tabInfo: "ข้อมูล", pAvg: "เฉลี่ย", pMax: "สูงสุด", pJit: "Jitter", pLoss: "หลุด",
     kPages: "ไปที่หน้า", speedTest: "ทดสอบความเร็ว", isp: "ผู้ให้บริการ", cfServer: "Cloudflare", data: "ข้อมูลที่ใช้", ping: "Ping", jitter: "Jitter", loadDown: "ขณะดาวน์โหลด", loadUp: "ขณะอัปโหลด", underLoad: "ขณะใช้งานหนัก", 
     metric: "Metric", 
     changes: n => `แก้ไว้ ${n} จุด ยังไม่ได้บันทึก`, applied: n => `บันทึกค่าของ ${n} แล้ว`, disable: "ปิดการใช้งาน", enable: "เปิดการใช้งาน",
@@ -1739,29 +1923,49 @@ const replay = (el, cls) => { el.classList.remove(cls); void el.offsetWidth; el.
 
 // ---------- validation and state ----------
 const validIp = v => /^\d{1,3}(\.\d{1,3}){3}$/.test(v) && v.split(".").every(o => +o <= 255);
-function problems() {
+// The draft against what its adapter has; an imported profile against nothing.
+function problems(d = draft, now = cfgOf(adapters[sel])) {
   const out = [];
-  if (!draft.ipAuto) {
-    const p = prefixOf(draft.subnet), host = validIp(draft.address) && p > 0 && p < 31 ? ipNum(draft.address) % 2 ** (32 - p) : 1;
-    if (!validIp(draft.address) || host === 0 || host === 2 ** (32 - p) - 1) out.push(["address", t("ip")]);
-    if (prefixOf(draft.subnet) < 1) out.push(["subnet", t("subnet")]);
-    if (draft.gateway && !validIp(draft.gateway)) out.push(["gateway", t("gateway")]);
+  if (!d.ipAuto) {
+    const p = prefixOf(d.subnet), host = validIp(d.address) && p > 0 && p < 31 ? ipNum(d.address) % 2 ** (32 - p) : 1;
+    if (!validIp(d.address) || host === 0 || host === 2 ** (32 - p) - 1) out.push(["address", t("ip")]);
+    if (prefixOf(d.subnet) < 1) out.push(["subnet", t("subnet")]);
+    if (d.gateway && !validIp(d.gateway)) out.push(["gateway", t("gateway")]);
   }
   {
-    draft.extra.forEach((x, i) => { if (!validIp(x.address) || prefixOf(x.subnet) < 1 || x.address === draft.address) out.push([`extra${i}`, `${t("ip")} ${i + 2}`]); });
+    d.extra.forEach((x, i) => { if (!validIp(x.address) || prefixOf(x.subnet) < 1 || x.address === d.address) out.push([`extra${i}`, `${t("ip")} ${i + 2}` + (validIp(x.address) && prefixOf(x.subnet) < 1 ? " CIDR" : "")]); });
     // A metric Windows already has passes as it is, even past 9999 (a VPN's routes): only typed ones are checked.
-    const now = cfgOf(adapters[sel]);
-    draft.gws.forEach((g, i) => { if (!validIp(g.gateway) || !okMetric(g.metric) && g.metric !== now.gws.find(x => x.gateway === g.gateway)?.metric) out.push([`gw${i}`, `${t("gateway")} ${i + 2}`]); });
-    if (!okMetric(draft.gwMetric) && draft.gwMetric !== now.gwMetric) out.push(["gwMetric", t("metric")]);
+    d.gws.forEach((g, i) => { if (!validIp(g.gateway) || !okMetric(g.metric) && g.metric !== now.gws.find(x => x.gateway === g.gateway)?.metric) out.push([`gw${i}`, `${t("gateway")} ${i + 2}`]); });
+    if (!okMetric(d.gwMetric) && d.gwMetric !== now.gwMetric) out.push(["gwMetric", t("metric")]);
   }
-  if (!draft.dnsAuto) {
-    if (draft.dns1 && !validIp(draft.dns1)) out.push(["dns1", t("dns1")]);
-    if (draft.dns2 && !validIp(draft.dns2)) out.push(["dns2", t("dns2")]);
+  if (!d.dnsAuto) {
+    if (d.dns1 && !validIp(d.dns1)) out.push(["dns1", t("dns1")]);
+    if (d.dns2 && !validIp(d.dns2)) out.push(["dns2", t("dns2")]);
   }
   return out;
 }
 const keys = ["ipAuto", "address", "subnet", "gateway", "extra", "gws", "gwMetric", "metric", "first", "dnsAuto", "dns1", "dns2", "register"];
 const same = (x, y) => JSON.stringify(x) === JSON.stringify(y);
+// Cloudflare's documented pair identifies its local proxy, not a user DNS choice.
+const cloudflareDns = c => !c.dnsAuto && c.ipAuto &&
+  ((c.dns1 === "127.0.2.2" && c.dns2 === "127.0.2.3") ||
+   (c.dns1 === "127.0.2.3" && c.dns2 === "127.0.2.2"));
+function syncAdapterDraft(previous, current) {
+  if (!draft) return;
+  for (const k of ["metric", "gwMetric", "gws", "first"]) {
+    if (same(draft[k], previous[k])) draft[k] = structuredClone(current[k]);
+  }
+  if (draft.ipAuto) for (const k of ["address", "subnet", "gateway"]) draft[k] = current[k];
+  // Follow system changes in an untouched DNS group, including a VPN taking over DNS.
+  const editingDns = draft.dnsAuto !== previous.dnsAuto || (!draft.dnsAuto &&
+    (draft.dns1 !== previous.dns1 || draft.dns2 !== previous.dns2));
+  if (!editingDns) {
+    draft.dnsAuto = current.dnsAuto;
+    draft.dns1 = current.dns1;
+    draft.dns2 = current.dns2;
+  }
+  if (draft.register === previous.register) draft.register = current.register;
+}
 const changed = () => {
   if (!draft) return [];
   const a = cfgOf(adapters[sel]);   // a reloaded adapter has no Advanced values yet: without them every reload looks like an edit
@@ -1775,11 +1979,12 @@ const changed = () => {
 function cfgOf(a) {
   a.cfg.extra ??= (a.extraIps || []).map((address, i) => ({ address, subnet: a.extraSubnets?.[i] || a.cfg.subnet }));
   a.cfg.gws ??= (a.extraGws || []).map(gateway => ({ gateway, metric: "" })); a.cfg.gwMetric ??= ""; a.cfg.metric ??= ""; a.cfg.first ??= "";
-  return a.cfg;
+  return cloudflareDns(a.cfg) ? { ...a.cfg, dnsAuto: true } : a.cfg;
 }
 const okMetric = v => v === "" || (/^\d{1,4}$/.test(v) && +v >= 1);
 
 function say(text, kind = "", ic = "", quiet = false) {
+  if (kind === "bad" && unseen) bringUp(); else if (kind === "ok") unseen = false;
   const st = $("status");
   const fresh = st.textContent !== text;
   // The same line again (a key typed while a field is still wrong): left as it is, so a screen reader doesn't repeat it.
@@ -1795,6 +2000,8 @@ const icon = (button, name) => window.morph?.[button]?.(name);
 
 function sync(from) {
   if (!draft) return;
+  // Manual IP orders gateways by metric alone: the /1 routes that put one ahead of DHCP come off on Apply.
+  if (!draft.ipAuto) draft.first = "";
   const diff = changed(), bad = problems();
   for (const k of ["address", "subnet", "gateway", "dns1", "dns2"]) {
     const f = fields[k];
@@ -1802,7 +2009,7 @@ function sync(from) {
     f.box.classList.toggle("invalid", bad.some(([b]) => b === k) && draft[k] !== "" && !f.box.contains(document.activeElement));
   }
   if (from !== "prefix") { const shownMask = fields.subnet.inputs.map(shownOf).join("."), p = prefixOf(shownMask); prefix.value = p >= 0 ? p : ""; }
-  updateTags();
+  updateTags(); pfDraw();
   if (window.pagesReady) markAdv(diff, bad);
   if (bad.length && diff.length) say(bad.map(b => b[1]).join(", ") + L(" needs a valid value", " ไม่ถูกต้อง"), "bad");
   else if (diff.length) say(t("changes")(diff.length), "", "", true);
@@ -1838,7 +2045,8 @@ function renderForm(roll = false) {
   const dnsAuto = document.querySelector("input[name=dnsmode][value=auto]");
   dnsAuto.disabled = !draft.ipAuto;
   $("dns-auto-wrap").classList.toggle("disabled", !draft.ipAuto);
-  $("dns-auto-wrap").title = draft.ipAuto ? "" : L("Automatic DNS needs DHCP", "DNS อัตโนมัติต้องใช้กับ DHCP");
+  $("dns-auto-wrap").title = !draft.ipAuto ? L("Automatic DNS needs DHCP", "DNS อัตโนมัติต้องใช้กับ DHCP")
+    : cloudflareDns(cur) ? L("DNS provided by the Cloudflare local proxy", "DNS มาจากพร็อกซีบนเครื่องของ Cloudflare") : "";
   for (const k of ["address", "subnet", "gateway"]) fields[k].set(ipEdit ? draft[k] : cur[k], ipEdit, roll);
   for (const k of ["dns1", "dns2"]) fields[k].set(dnsEdit ? draft[k] : cur[k], dnsEdit, roll);
   prefix.disabled = !ipEdit;
@@ -1926,54 +2134,31 @@ function retext(el, text, resize = true, build = null) {
   now.animate([{ opacity: 0 }, { opacity: 0, offset: 0.2 }, { opacity: 1 }],
     { duration: 340, easing: "ease-out" }).onfinish = () => { if (now.isConnected) put(el, text); };   // back to plain text
 }
-// A MAC as six fixed-width pairs, like the octets of an IP field: its width never changes.
-const macPairs = t => t ? t.split(":").flatMap((p, i) => {
-  const b = document.createElement("b"); b.textContent = p;
-  return i ? [":", b] : [b];
-}) : [];
-// Switching adapters: each pair counts from the old MAC to the new one in hex, as the IP octets do.
-function countMac(el, mac) {
-  const pairs = mac ? mac.split("-") : [], cells = [...el.querySelectorAll("b")];
-  if (calm.matches || pairs.length !== 6 || cells.length !== 6 || el.querySelector(".ghost, i")) {
-    el.replaceChildren(...macPairs(pairs.join(":"))); return;
-  }
-  pairs.forEach((p, j) => {
-    const x = cells[j], from = parseInt(x.dataset.final ?? x.textContent, 16) || 0, to = parseInt(p, 16);
-    const token = (x._count = (x._count || 0) + 1), hex = n => n.toString(16).toUpperCase().padStart(2, "0");
-    const next = (x.dataset.final = p.toUpperCase());
-    // Runs twice (end of the count, and the timer behind it): set from `next`, never from the deleted dataset.
-    const finish = () => { if (x._count === token) { x.textContent = next; delete x.dataset.final; } };
-    if (from === to) return finish();
-    const dur = 700, start = performance.now() + j * 40;
-    const step = now => {
-      if (x._count !== token) return;
-      const t = Math.min(1, Math.max(0, (now - start) / dur)), e = t === 1 ? 1 : 1 - Math.pow(2, -10 * t);
-      x.textContent = hex(Math.round(from + (to - from) * e));
-      t < 1 ? requestAnimationFrame(step) : finish();
-    };
-    requestAnimationFrame(step);
-    setTimeout(finish, j * 40 + dur + 120);   // background windows pause rAF; never leave a stale pair
-  });
-}
 function renderAdapterFacts() {
   const a = adapters[sel];
   if (!a) return;
+  if (window.pagesReady && page === "scan") scanStart();
+  if (window.pagesReady && page === "probe") { probeBuild(); paintProbe(); }
   if (page === "share") renderShare();
   retext($("a-name"), a.name); $("a-name").title = a.name;
   const ssid = a.state === "up" && a.ssid ? `(${a.ssid})` : "";
   retext($("a-ssid"), ssid);
   $("a-ssid").title = a.ssid ? L(`Wi-Fi network: ${a.ssid}`, `เครือข่าย Wi-Fi: ${a.ssid}`) : "";
-  $("a-icon").className = "ph " + kindIcon[kind(a)];
+  $("a-icon").className = "ph " + kindIcon[kind(a)] + (a.state === "up" || a.state === "disabled" ? " " + a.state : "");
   $("a-icon").title = kindName[kind(a)];
   retext($("a-desc"), a.desc); $("a-desc").title = a.desc;
-  countMac($("a-mac"), a.mac);   // always 17 characters: crossfade in place
-  $("mac-kv").hidden = !a.mac;   // a disabled adapter reports none
+  swDraw(); v6Draw();
   if (draft) sync();
   $("toggle-label").textContent = a.state === "disabled" ? t("enable") : t("disable");
 }
 function renderAdapter(roll = false) {
   const none = !adapters[sel] || hidden.has(adapters[sel].id);
-  if (window.pagesReady && !none) { probeBuild(); if (page === "probe") paintProbe(); if (page === "scan") scanStart(); if (page === "info") renderInfo(); }   // Probe follows the adapter at once
+  if (window.pagesReady) {
+    probeBuild();
+    if (page === "probe" && none) paintProbe();
+    if (page === "scan" && none) scanStart();
+    if (page === "info" && !none) renderInfo();
+  }
   document.querySelector(".window").classList.toggle("empty", none);
   if (none) {
     draft = null; $("apply").disabled = $("revert").disabled = true;
@@ -1992,6 +2177,7 @@ function centre(d) {
   d.style.left = `${w.left + (w.width - d.offsetWidth) / 2}px`; d.style.top = `${w.top + (w.height - d.offsetHeight) / 2}px`;
 }
 function ask(text, yes, ic = "", more = "", facts = []) {
+  if (unseen) bringUp();
   const d = $("ask"), m = $("ask-more"), f = $("ask-facts");
   $("ask-ic").hidden = !ic; $("ask-ic").firstElementChild.className = "ph ph-" + ic;
   $("ask-text").textContent = text;
@@ -2010,12 +2196,28 @@ function ask(text, yes, ic = "", more = "", facts = []) {
 }
 const discardOk = () => !changed().length ? Promise.resolve(true)
   : ask(L(`Discard changes to ${adapters[sel].name}?`, `ยกเลิกค่าที่แก้ของ ${adapters[sel].name}?`), L("Discard", "ทิ้ง"));
+// UAC (or the Mac password) said no. A function: L() picks the language when it is said.
+// Every failed change goes through failed(): Rust's message starts with "Cancelled" when it was only a no.
+const cancelled = e => /^Cancelled(?:$|:)/.test(String(e));
+const declined = () => L("Permission declined, nothing changed", "ไม่ได้ให้สิทธิ์ Admin จึงยังไม่ได้เปลี่ยนอะไร");
+const failed = (e, before = "") => cancelled(e) ? (unseen && pfDrop(), say(declined(), "", "shield-slash")) : say(before + e, "bad");
+// A change that needs admin rights, outside Apply: wait for the prompt, read back what the system has (a failed one may
+// have done part), redraw, then say how it went.
+async function adminChange(req, ok) {
+  say(L("Waiting for permission…", "รอสิทธิ์ Admin…")); lock(true);
+  let err = "";
+  try { await change(req); } catch (e) { err = e; }
+  if (tauri) await reload().catch(() => {});
+  lock(false); renderList(); renderAdapterFacts(); renderForm(true); if (page === "info") renderInfo();
+  if (err) failed(err); else say(ok, "ok");
+}
 // While Windows is being changed, nothing else may touch the form or the list.
 let busyNow = false;
 function lock(on) {
   busyNow = on;
   for (const el of [document.querySelector(".side"), document.querySelector(".scroll")]) el.inert = on;
   if (on) $("revert").disabled = $("apply").disabled = true; else sync();
+  if (page === "share") renderShare();   // Share/Stop reads busyNow too: drawn while locked, it stays grey until redrawn
 }
 
 const indicator = document.createElement("span");
@@ -2088,7 +2290,7 @@ async function select(i) {
   i = adapters.findIndex(a => a.id === id);   // a refresh while the question was up may have reordered the list
   if (i < 0) return;
   // Only text moves: octets count to the new adapter's values, the header text rises in. The page itself stays.
-  sel = i; animateNext = true; renderList(); renderAdapter(true);
+  sel = i; shNote = ""; animateNext = true; renderList(); renderAdapter(true);   // Share's last error was the other adapter's
   if (!calm.matches) $("a-icon").animate([{ opacity: 0 }, { opacity: 0, offset: 0.45 }, { opacity: 1 }], { duration: 420, easing: "ease-out" });
 }
 
@@ -2096,7 +2298,7 @@ async function select(i) {
 document.querySelectorAll("input[name=ipmode]").forEach(r => r.onchange = () => {
   draft.ipAuto = r.value === "auto";
   if (!draft.ipAuto) draft.dnsAuto = false;   // static IP needs static DNS
-  else draft.dnsAuto = adapters[sel].cfg.dnsAuto;   // and back to DHCP restores what Windows has
+  else draft.dnsAuto = cfgOf(adapters[sel]).dnsAuto;   // and back to DHCP restores the current DNS mode
   renderForm();
   if (!draft.ipAuto) fields.address.inputs[0].focus();
 });
@@ -2111,14 +2313,6 @@ $("revert").onclick = () => {
   draft = structuredClone(cfgOf(adapters[sel]));
   renderForm(true);
   say(L("Back to current values", "คืนค่าเดิมแล้ว"));
-};
-$("mac-kv").onclick = () => {
-  const mac = adapters[sel].mac.replaceAll("-", ":");   // copied as shown
-  navigator.clipboard?.writeText(mac).catch(() => {});
-  const v = $("a-mac");
-  clearTimeout(v._t);
-  v.innerHTML = `<i class="ph ph-check"></i>${L("Copied", "คัดลอกแล้ว")}`; v.classList.add("copied"); replay(v, "in");
-  v._t = setTimeout(() => { v.classList.remove("copied"); v.replaceChildren(...macPairs(mac)); replay(v, "in"); }, 1200);
 };
 // Mistakes caught before asking Windows (and before a UAC prompt).
 function precheck(c) {
@@ -2148,9 +2342,17 @@ $("apply").onclick = async () => {
   const pre = precheck(sent);
   if (pre) { replay(fields[pre[0]].box, "shake"); flag(pre[0], pre[1]); return; }
   if (!sent.ipAuto && sent.address !== a.cfg.address) {
+    // Another adapter of this PC first: with its cable out it answers no ARP, so the network can't tell.
+    const mine = adapters.find(x => x.id !== a.id && ownsIp(x, sent.address));
+    if (mine && !await ask(L("Another adapter here has this address", "อะแดปเตอร์อื่นในเครื่องนี้มี IP นี้แล้ว"), L("Apply anyway", "บันทึกต่อ"), "warning",
+        L("With both connected, this PC can't tell which one to use.", "ถ้าต่อพร้อมกัน เครื่องจะไม่รู้ว่าต้องใช้ตัวไหน"),
+        [["IP", sent.address], [L("Adapter", "อะแดปเตอร์"), mine.name]])) {
+      flag("address", L(`Not applied · ${mine.name} has ${sent.address}`, `ยังไม่ได้บันทึก · ${mine.name} มี ${sent.address} แล้ว`)); return;
+    }
     // Someone else may already have this address: ask the network before Windows.
     lock(true); say(L("Checking address…", "กำลังเช็ก IP ซ้ำ…"));
     let owner = await net("who_has", { address: sent.address }).catch(() => null), behind = false;
+    if (owner && owner === mine?.mac) owner = null;   // this PC answered for itself: asked about above
     // Proxy ARP: the router answers for every address with its own MAC. Then only a ping or an open port means someone is there.
     const gwNow = a.cfg.gateway;
     if (owner && validIp(gwNow || "") && sent.address !== gwNow && owner === await net("who_has", { address: gwNow }).catch(() => null)) {
@@ -2186,8 +2388,8 @@ $("apply").onclick = async () => {
       lock(false); iconNow("apply", "shield-check");
       renderList();
       if (adapters[sel]?.id === a.id) { renderAdapterFacts(); renderForm(); } else renderAdapter();
-      if (err === "Cancelled") say(L("Permission declined, nothing changed", "ไม่ได้ให้สิทธิ์ Admin จึงยังไม่ได้เปลี่ยนอะไร"), "", "shield-slash");
-      else { say((adapters[sel]?.id === a.id ? "" : a.name + ": ") + L("Not applied: ", "บันทึกไม่สำเร็จ: ") + err, "bad"); $("status").title = err; }
+      failed(err, (adapters[sel]?.id === a.id ? "" : a.name + ": ") + L("Not applied: ", "บันทึกไม่สำเร็จ: "));
+      if (!cancelled(err)) $("status").title = err;
       return;
     }
     iconNow("apply", "check");
@@ -2207,10 +2409,9 @@ $("apply").onclick = async () => {
       // The form is open again by now: what's being typed (here or on another adapter) stays; an untouched form, Info
       // and Scan show the new values (a Scan already under way on the same network goes on).
       if (tauri) {
-        const open = adapters[sel]?.id;
-        await reload().catch(() => {});
+        const retained = await reload().catch(() => undefined);
         renderList();
-        if (adapters[sel]?.id !== open || !changed().length) { renderAdapter(); if (here()) say(testing, "", "", true); }
+        if (retained === false || !changed().length) { renderAdapter(); if (here()) say(testing, "", "", true); }
       }
       // A reload makes new adapter objects: test what this one has now (a DHCP lease's), not what was sent.
       const cfg = (adapters.find(x => x.id === a.id) ?? a).cfg;
@@ -2232,11 +2433,14 @@ $("apply").onclick = async () => {
   });
 };
 // Refresh: spinner and skeleton rows while reading, then rows arrive in order
-let lastRead = Date.now();
+let lastRead = Date.now(), again = 0;
 $("refresh").onclick = () => refresh(false);
 function refresh(quiet) {
   const btn = $("refresh");
-  if (btn.classList.contains("spin") || busyNow || (quiet && document.querySelector("dialog[open]"))) return;
+  if (btn.classList.contains("spin") || busyNow || (quiet && document.querySelector("dialog[open]"))) {
+    if (quiet) { clearTimeout(again); again = setTimeout(refresh, 1000, true); }   // the network did change: read once the page is free, or the list stays wrong
+    return;
+  }
   lastRead = Date.now();
   btn.classList.add("spin");
   if (!quiet) {
@@ -2244,27 +2448,21 @@ function refresh(quiet) {
     iconNow("refresh", "circle-notch");
     say(L("Reading adapters…", "กำลังอ่านอะแดปเตอร์…"));
   }
-  const id = adapters[sel]?.id, was = adapters[sel] && JSON.stringify(cfgOf(adapters[sel]));
   const work = tauri ? reload() : new Promise(res => setTimeout(() => {
     // Demo: the world moved while we weren't looking (cable plugged, lease changed).
     const a = adapters[sel];
     const eth = adapters.find(x => x.name === "Ethernet");
     if (eth.state !== "disabled") eth.state = eth.state === "up" ? "down" : "up";
-    if (a.cfg.ipAuto && a.cfg.address) a.cfg.address = a.cfg.address.replace(/\d+$/, String(100 + Math.floor(Math.random() * 150)));
+    if (a.cfg.ipAuto && a.cfg.address) {
+      a.cfg.address = a.cfg.address.replace(/\d+$/, String(100 + Math.floor(Math.random() * 150)));
+      if (draft?.ipAuto) draft.address = a.cfg.address;
+    }
     res();
   }, 300));   // the app reads in ~16 ms; a short pause keeps the spinner visible
-  work.then(() => {
+  work.then(retained => {
     const a = adapters[sel];
     btn.classList.remove("spin");
-    // The adapter that was open is gone (or nothing was open): start from what is there.
-    if (!a || a.id !== id || !draft) { renderList(); renderAdapter(true); if (!quiet) iconNow("refresh", "arrow-clockwise"); return; }
-    // While a group is automatic the draft mirrors Windows. So do metrics and gateways nobody edited: a VPN changes
-    // them behind our back, and an old copy in the form would look like an edit and go out with the next Apply.
-    // Compared with what Windows had when the read began, so a value typed during the read stays too.
-    const old = JSON.parse(was);
-    for (const k of ["metric", "gwMetric", "gws", "first"]) if (JSON.stringify(draft[k]) === JSON.stringify(old[k])) draft[k] = structuredClone(cfgOf(a)[k]);
-    if (draft.ipAuto) for (const k of ["address", "subnet", "gateway"]) draft[k] = a.cfg[k];
-    if (draft.dnsAuto) for (const k of ["dns1", "dns2"]) draft[k] = a.cfg[k];
+    if (!a || retained === false || !draft) { renderList(); renderAdapter(true); if (!quiet) iconNow("refresh", "arrow-clockwise"); return; }
     renderList(); renderAdapterFacts(); renderForm(true);   // values that changed roll; the rest stay still
     if (quiet) return;
     iconNow("refresh", "check");
@@ -2280,7 +2478,7 @@ function refresh(quiet) {
 }
 // Windows reports cable, Wi-Fi and address changes; coming back to the window re-reads too.
 let netTimer = 0;
-tauri?.event.listen("net-changed", () => { clearTimeout(netTimer); netTimer = setTimeout(() => refresh(true), 600); });
+tauri?.event.listen("net-changed", () => { clearTimeout(netTimer); netTimer = setTimeout(() => { refresh(true); vpnRead(); }, 600); });
 if (tauri) addEventListener("focus", () => { if (Date.now() - lastRead > 2000) refresh(true); });
 
 const tools = $("tools");
@@ -2320,11 +2518,7 @@ tools.onclick = async e => {
       renderList(); renderAdapterFacts(); renderForm(true); return;
     }
     const on = a.state === "disabled";
-    say(L("Waiting for permission…", "รอสิทธิ์ Admin…")); lock(true);
-    change({ op: "enable", index: a.index, name: a.name, on }).then(reload).then(() => {
-      lock(false); renderList(); renderAdapterFacts(); renderForm(true);
-      say(on ? L("Adapter enabled", "เปิดอะแดปเตอร์แล้ว") : L("Adapter disabled", "ปิดอะแดปเตอร์แล้ว"), "ok");
-    }, e => { lock(false); say(String(e), "bad"); });
+    adminChange({ op: "enable", index: a.index, name: a.name, on }, on ? L("Adapter enabled", "เปิดอะแดปเตอร์แล้ว") : L("Adapter disabled", "ปิดอะแดปเตอร์แล้ว"));
     return;
   }
   if (act === "ncpa" && tauri) { invoke("open_ncpa").catch(e => say(String(e), "bad")); return; }
@@ -2337,6 +2531,16 @@ tools.onclick = async e => {
 // say) gets an address and the internet. Windows gives this adapter the address picked here; what it had
 // before is kept and put back on Stop.
 const sharing = () => { try { return JSON.parse(pref("octet-share")); } catch { return null; } };
+function saveShare(snapshot) {
+  const json = JSON.stringify(snapshot);
+  keep("octet-share", json);
+  if (pref("octet-share") !== json) throw L("Could not save sharing recovery settings", "บันทึกข้อมูลสำหรับกู้คืนการแชร์ไม่ได้");
+}
+function shareSourceForStop(s) {
+  // Older snapshots have the original interface index and name only.
+  return adapters.find(x => s.pubId ? x.id === s.pubId : x.index === s.pub && x.name === s.from);
+}
+const shareUnchanged = e => cancelled(e) || /^(Sharing unchanged:|Could not start the elevated helper|Could not prepare the change|Another change is still running)/.test(String(e));
 // The Share state: "off", "other" (another adapter is shared), "on", or "gone" (stopped elsewhere). Windows: from
 // data only (ICS pins the shared adapter to the chosen address, so another address means it is off).
 // ponytail: guessed from the address there; read INetSharingManager instead if this ever guesses wrong.
@@ -2345,17 +2549,20 @@ let macShare = null;
 const readMacShare = () => mac && tauri ? net("share_state").then(v => { macShare = v; }, () => {}) : Promise.resolve();
 function shareMode(a) {
   const s = sharing();
+  if (mac && macShare?.on && !(s && macShare.public === s.pub && macShare.private.length === 1 && macShare.private[0] === s.index))
+    return { mode: "external" };
   if (!s || !a) return { mode: "off" };
   if (s.id !== a.id) return { mode: "other", s };
+  if (!mac && s.recovery) return { mode: "recover", s };
   const gone = mac ? !!macShare && !(macShare.on && macShare.private.includes(a.index))
-    : a.state === "up" && !!a.cfg.address && a.cfg.address !== (s.scope || "192.168.137.1");
+    : a.state === "up" && !!a.cfg.address && !ownsIp(a, s.scope || "192.168.137.1");   // any of its addresses: an extra one may be listed first
   return { mode: gone ? "gone" : "on", s };
 }
 // macOS gives this Mac the shared network's .1 and Wi-Fi out makes a hotspot (System Settings does that one).
 const shScopeBad = v => !privateIp(v) || mac && !/\.1$/.test(v);
 const macWifiOut = a => mac && kind(a) === "wifi";
 // This Mac's own address on the shared network (the one macOS shares from), else the one chosen.
-const shOwn = (a, s) => mac ? (s && (macShare?.address || s.scope)) || a.cfg.address || "" : a.cfg.address || "";
+const shOwn = (a, s) => mac ? (s && (macShare?.address || s.scope)) || a.cfg.address || "" : (s?.scope && ownsIp(a, s.scope) ? s.scope : a.cfg.address) || "";   // an extra address may be listed first
 const net24 = ip => ip.split(".").slice(0, 3).join(".");
 const shareSources = a => adapters.filter(x => x !== a && x.state === "up" && x.cfg.gateway);
 const srcSub = x => x.ssid || x.cfg.address;
@@ -2438,9 +2645,9 @@ function paintSource(x, move, cardOnly = false) {
 }
 function renderShare() {
   const a = adapters[sel]; if (!a) return;
-  const { mode, s } = shareMode(a), mine = mode === "on" || mode === "gone", other = mode === "other", gone = mode === "gone", list = shareSources(a);
+  const { mode, s } = shareMode(a), mine = ["on", "gone", "recover"].includes(mode), other = mode === "other", gone = mode !== "on", list = shareSources(a);
   if (!mine && !list.some(x => x.id === shFrom)) shFrom = list[0]?.id;
-  const src = mine ? adapters.find(x => x.index === s.pub) ?? { name: s.from } : adapters.find(x => x.id === shFrom);
+  const src = mine ? shareSourceForStop(s) ?? { name: s.from } : adapters.find(x => x.id === shFrom);
   // another adapter or a source that changed elsewhere is a fresh paint, not a pick: no roll
   // A new adapter or source rolls both ends of the card, the same motion as picking a source.
   const key = a.id + "|" + (src?.id ?? src?.name ?? ""), move = !!shKey && page === "share";
@@ -2462,8 +2669,9 @@ function renderShare() {
   shIp.box.classList.toggle("invalid", bad);
   const go = $("share-go");
   go.innerHTML = mine ? `<i class="ph ph-stop"></i><span>${L("Stop", "หยุดแชร์")}</span>` : `<i class="ph ph-share"></i><span>${L("Share", "แชร์")}</span>`;
+  if (mode === "recover") go.querySelector("span").textContent = L("Restore", "คืนค่า");
   go.className = mine ? "btn" : "btn primary";
-  go.disabled = busyNow || (!mine && (other || !src || bad || a.state === "disabled" || macWifiOut(a)));
+  go.disabled = busyNow || mode === "external" || (!mine && (other || !src || bad || a.state === "disabled" || macWifiOut(a)));
   shSay(a);
   shDevPaint(a, mine);
 }
@@ -2479,12 +2687,15 @@ let shNote = "";   // what Share/Stop is doing now; Share's own footer, since th
 function shSay(a) {
   const { mode, s } = shareMode(a), mine = mode === "on", other = mode === "other", bad = !s && !!shScope && shScopeBad(shScope);
   if (shNote) { if ($("share-say").textContent !== shNote) $("share-say").textContent = shNote; return; }
+  if (mode === "recover") { $("share-say").textContent = L("Sharing may be incomplete · Restore your saved settings", "การแชร์อาจไม่สมบูรณ์ · กดคืนค่าเพื่อใช้ค่าเดิม"); return; }
   if (mode === "gone") { const g = mac ? L("Sharing was turned off elsewhere · Stop clears it here", "การแชร์ถูกปิดจากที่อื่น · กดหยุดเพื่อล้างสถานะ")
     : L("Windows stopped sharing · Stop puts your settings back", "Windows หยุดแชร์ไปแล้ว · กดหยุดเพื่อคืนค่าเดิม"); if ($("share-say").textContent !== g) $("share-say").textContent = g; return; }
   const t = mine ? Math.max(0, Math.floor((Date.now() - (s.at || Date.now())) / 1000)) : 0;
   const text = mine ? `<i class="ph ph-clock"></i> ${t >= 60 ? Math.floor(t / 60) + " " + L("min", "นาที") + " " : ""}${t % 60} ${L("s", "วิ")}`
     : other ? L(`Already sharing to ${s.name}`, `กำลังแชร์ไปที่ ${s.name} อยู่`)
+    : mode === "external" ? L("Internet Sharing is active in System Settings > Sharing", "มีการแชร์อยู่ใน System Settings > Sharing")
     : !s && macWifiOut(a) ? L("Sharing out over Wi-Fi is set in System Settings > Sharing", "แชร์ออกทาง Wi-Fi ตั้งได้ใน System Settings > Sharing")
+    : !s && !adapters.some(x => x.id === shFrom) ? `<i class="ph ph-info"></i> ${L("Nothing to share: connect another adapter to the internet first", "ยังไม่มีเน็ตให้แชร์: ต่อเน็ตที่ Adapter อื่นก่อน")}`
     : bad ? (mac ? L("Use a private address ending in .1, e.g. 192.168.1.1", "ใช้ IP วงภายในที่ลงท้าย .1 เช่น 192.168.1.1") : L("Use a private address, e.g. 192.168.1.1", "ใช้ IP วงภายใน เช่น 192.168.1.1"))
     : mac ? `<i class="ph ph-shield-check"></i> ${L("This adapter's own settings stay as they are", "ค่าของอะแดปเตอร์นี้ไม่ถูกเปลี่ยน")}`
     : `<i class="ph ph-shield-check"></i> ${L("Current settings come back on Stop", "กดหยุดแล้วค่าเดิมกลับมา")}`;
@@ -2501,10 +2712,14 @@ function shPing(ip) {
   own.f.set(ip, true); own.el.classList.remove("empty"); pickRow(own);
 }
 function shDevPaint(a, mine) {
-  const host = $("sh-devlist"), want = shDevs.map(d => d.mac + d.ip).join();
+  // Only what our sharing gave an address: while sharing, on the shared /24. A router heard on the cable before it
+  // has one of ours (or with an address of its own elsewhere) is a shadow that only confuses.
+  const at = mine ? net24(shareMode(a).s?.scope || "192.168.137.1") : null;
+  const devs = mine ? shDevs.filter(d => d.ip && net24(d.ip) === at) : [];
+  const host = $("sh-devlist"), want = devs.map(d => d.mac + d.ip).join();
   if (host.dataset.k !== want) {
     const had = new Set([...host.children].map(r => r.dataset.mac));
-    host.replaceChildren(...shDevs.map(d => {
+    host.replaceChildren(...devs.map(d => {
       const item = document.createElement("div"); item.className = "sh-item"; item.dataset.mac = d.mac; item.setAttribute("role", "listitem");
       const r = document.createElement("div"); r.className = "sh-dev" + (d.ip ? "" : " noip"); r.dataset.mac = d.mac;
       if (had.has(d.mac)) r.style.animation = "none";
@@ -2527,7 +2742,7 @@ function shDevPaint(a, mine) {
     host.dataset.k = want;
     advEdges(host);
   }
-  $("sh-devs").classList.toggle("has", shDevs.length > 0);
+  $("sh-devs").classList.toggle("has", devs.length > 0);
   shFade($("sh-empty-text"), a.state === "disabled" ? L("Turn this adapter on first", "เปิดอะแดปเตอร์นี้ก่อน") : a.state !== "up" ? L("Plug a cable into this adapter", "เสียบสายเข้ากับอะแดปเตอร์นี้")
     : mine ? L("Waiting for a device…", "รออุปกรณ์…") : L("Devices show up here once sharing starts", "อุปกรณ์จะขึ้นที่นี่เมื่อเริ่มแชร์"));
 }
@@ -2536,18 +2751,26 @@ function shDevPaint(a, mine) {
 // ponytail: watches the selected adapter only; a background watcher if sharing should report from other tabs.
 let shTick = 0, shBusy = false;
 async function shareLook() {
-  const a = adapters[sel], s = sharing(), mine = !!s && s.id === a?.id;
-  if (!a || page !== "share" || shBusy) return;
+  const a = adapters[sel];
+  if (!a || page !== "share" || shBusy || busyNow) return;
   shBusy = true;
   try {
+    const previousMode = shareMode(a).mode;
     await readMacShare();
+    if (adapters[sel] !== a || page !== "share") return;
+    const { mode, s } = shareMode(a), mine = mode === "on";
+    if (previousMode !== mode) renderShare();
+    if (mode === "recover") return;
+    const current = () => adapters[sel] === a && page === "share" && !busyNow && shareMode(a).mode === mode && sharing()?.at === s?.at;
     const own = shOwn(a, mine && s);
     const n = mine && a.state === "up" ? await net("neighbours", { index: a.index }).catch(() => []) : [];
     // Only the shared /24 (Windows keeps old neighbours from before), and one row per device (one MAC, first IP).
     const found = [];
     for (const [ip, mac] of n) if (ip !== own && net24(ip) === net24(own) && !found.some(d => d.mac === mac)) found.push({ ip, mac });
-    if (a.state !== "up") shMndp = [];
-    else if (own && shTick % 3 === 0) shMndp = await net("mndp", { address: own }).catch(() => shMndp);
+    let heard = a.state === "up" ? shMndp : [];
+    if (a.state === "up" && own && shTick % 3 === 0) heard = await net("mndp", { address: own }).catch(() => heard);
+    if (!current()) return;
+    shMndp = heard;
     // ponytail: MikroTik announces with the port's MAC, the router answers ARP with another of its own (same first
     // five bytes). Matching on those may join two routers whose MACs are neighbours; ask the router if it does.
     const same = (x, y) => x.slice(0, 14) === y.slice(0, 14);
@@ -2560,22 +2783,25 @@ async function shareLook() {
       else found.push({ ip: m.address && own && net24(m.address) === net24(own) ? m.address : "", mac: m.mac, board: m.board, version: m.version });
     }
     for (const d of found) if (!d.board) d.maker = shDevs.find(o => o.mac === d.mac)?.maker ?? await maker(d.mac);
-    if (mine && a.state === "up" && shTick % 10 === 0) shSweep(a);
+    if (!current()) return;
+    if (mine && a.state === "up" && shTick % 10 === 0) shSweep(a, current);
     shTick++;
     if (adapters[sel] === a && page === "share") { shDevs = found; shDevPaint(a, mine); }
   } finally { shBusy = false; }
 }
-function shSweep(a) {
-  const base = a.cfg.address.split(".").slice(0, 3).join(".");
-  const ips = Array.from({ length: 254 }, (_, i) => `${base}.${i + 1}`).filter(ip => ip !== a.cfg.address);
+function shSweep(a, current) {
+  const own = shOwn(a, sharing()), base = net24(own);
+  const ips = Array.from({ length: 254 }, (_, i) => `${base}.${i + 1}`).filter(ip => ip !== own);
   let at = 0;
-  const lane = async () => { while (at < ips.length && page === "share") await scanAsk(ips[at++], a); };
+  const lane = async () => { while (at < ips.length && current()) await scanAsk(ips[at++], a, own); };
   Promise.all(Array.from({ length: 16 }, lane));
 }
 setInterval(shareLook, 3000);
 setInterval(() => { const a = adapters[sel]; if (["on", "gone"].includes(shareMode(a).mode) && page === "share") shSay(a); }, 1000);
 $("share-go").onclick = async () => {
   const a = adapters[sel], { mode, s } = shareMode(a);
+  if (!a || busyNow || mode === "other") return;
+  if (mode === "external" || mode === "other") return;
   const note = t => { shNote = t; shSay(a); };
   note(L("Waiting for permission…", "รอสิทธิ์ Admin…")); lock(true); $("share-go").disabled = true;
   try {
@@ -2587,7 +2813,11 @@ $("share-go").onclick = async () => {
       const back = { op: "apply", index: a.index, name: a.name, cfg: s.cfg, ip: true, dns: true, extra: true, wasExtra: [], wasGws: [], wasMetric: cfgOf(a).metric };
       const off = { op: "share", public: s.pub, private: a.index, on: false };
       if (mac) { if (mode !== "gone") await change(off); }
-      else await change(mode === "gone" ? back : { ...off, restore: back });
+      else {
+        const source = shareSourceForStop(s);
+        if (!source) throw L("Reconnect the original internet adapter to restore sharing", "เชื่อมต่ออะแดปเตอร์อินเทอร์เน็ตเดิมเพื่อคืนค่า");
+        await change({ ...off, public: source.index, identities: [source.id, a.id], restore: back });
+      }
       forget("octet-share");   // after: a failed Stop can be pressed again
     } else {
       const src = adapters.find(x => x.id === shFrom), scope = shScope || "192.168.1.1";
@@ -2597,7 +2827,7 @@ $("share-go").onclick = async () => {
       // ARP only reaches the cable when the address is on this adapter's network now; elsewhere it would wait
       // out its 3 s timeout for nothing, so a MikroTik's own announced address is the check there.
       const onLink = a.state === "up" && !!a.cfg.address && net24(a.cfg.address) === net24(scope);
-      if (scope !== a.cfg.address) {
+      if (!ownsIp(a, scope)) {
         note(L("Checking address…", "กำลังเช็ก IP ซ้ำ…"));
         const owner = shMndp.find(m => m.address === scope)?.mac ?? (onLink ? await net("who_has", { address: scope }).catch(() => null) : null);
         if (owner && owner !== a.mac) {
@@ -2612,9 +2842,12 @@ $("share-go").onclick = async () => {
       note(L("Starting sharing…", "กำลังเริ่มแชร์…"));
       keep("octet-share-ip", scope);
       // first: a half-done share can still be stopped
-      keep("octet-share", JSON.stringify({ id: a.id, index: a.index, name: a.name, pub: src.index, from: src.name, cfg: cfgOf(a), scope, at: Date.now() }));
-      try { await change({ op: "share", public: src.index, private: a.index, on: true, scope }); }
-      catch (e) { forget("octet-share"); throw e; }
+      cfgOf(a);   // Populate the Advanced fields, then save the OS settings as reported for restore.
+      const snapshot = { id: a.id, index: a.index, name: a.name, pub: src.index, pubId: src.id, from: src.name, cfg: a.cfg, scope, at: Date.now() };
+      saveShare(mac ? snapshot : { ...snapshot, recovery: true });
+      try { await change({ op: "share", public: src.index, private: a.index, on: true, scope, identities: [src.id, a.id] }); }
+      catch (e) { if (mac || shareUnchanged(e)) forget("octet-share"); throw e; }
+      if (!mac) saveShare(snapshot);
     }
     shDevs = []; shMndp = [];
     await readMacShare();
@@ -2623,8 +2856,8 @@ $("share-go").onclick = async () => {
     say((s ? L("Sharing stopped · settings put back", "หยุดแชร์แล้ว · คืนค่าเดิมแล้ว") : L("Sharing on", "เริ่มแชร์แล้ว")), "ok");
   } catch (e) {
     if (tauri) await reload().catch(() => {});
-    const msg = String(e); shNote = msg; setTimeout(() => { if (shNote === msg) { shNote = ""; renderShare(); } }, 6000);   // the error stays readable a while
-    lock(false); renderAdapter(true); renderShare(); say(msg, "bad");
+    const msg = cancelled(e) ? declined() : String(e); shNote = msg; setTimeout(() => { if (shNote === msg) { shNote = ""; renderShare(); } }, 6000);   // the error stays readable a while
+    lock(false); renderAdapter(true); renderShare(); failed(e);
   }
 };
 
@@ -2635,27 +2868,26 @@ const noLease = a => !a.cfg.ipAuto ? L("Not a DHCP adapter", "อะแดปเ
   : L("A dial-up link has no DHCP lease", "การเชื่อมต่อแบบ Dial ไม่มี DHCP ให้ Renew");
 
 // ---------- DHCP lease (demo: a random address from the same scope) ----------
-function leaseAction(act) {
+async function leaseAction(act) {
   const a = adapters[sel];
   if (tauri) {
     say(act === "release" ? L("Releasing…", "กำลัง Release…") : L("Renewing lease…", "กำลัง Renew…"));
     lock(true);
-    const req = op => change({ op, index: a.index, name: a.name });
-    // ipconfig waits about a minute when no DHCP server answers: give up on it after 10 s.
-    const wait = new Promise((_, no) => setTimeout(() => no(L("No DHCP server answered", "ไม่มี DHCP server ตอบ")), 10000));
-    // A Mac asks for admin rights with each change: there, release and renew go as one.
-    const cycle = act === "cycle" && mac ? change({ op: "renew", index: a.index, name: a.name, cycle: true })
-      : act === "cycle" ? req("release").then(() => req("renew")) : req(act);
-    const go = Promise.race([cycle, wait]);
-    return go.then(reload).then(() => {
-      lock(false);
-      const c = adapters[sel].cfg;
-      if (draft.ipAuto) for (const k of ["address", "subnet", "gateway"]) draft[k] = c[k];
-      if (draft.dnsAuto) for (const k of ["dns1", "dns2"]) draft[k] = c[k];
-      renderAdapterFacts(); renderForm(true);
-      say(act === "release" ? L("Lease released", "Release IP แล้ว")
-        : L("Lease renewed", "ได้ IP ใหม่แล้ว") + (adapters[sel].dhcpServer ? " · " + adapters[sel].dhcpServer : ""), "ok");
-    }, e => { lock(false); say(String(e), "bad"); });
+    const pending = setTimeout(() => say(L("Still waiting for DHCP…", "กำลังรอ DHCP…")), 10000);
+    let error;
+    // Release and renew go as one change: declining a second prompt would leave the adapter released, with no address.
+    try { await change({ op: act === "release" ? "release" : "renew", index: a.index, name: a.name, cycle: act === "cycle" }); } catch (e) { error = String(e); }
+    clearTimeout(pending);
+    try {
+      const retained = await reload();
+      renderList();
+      if (retained && draft) { renderAdapterFacts(); renderForm(true); } else renderAdapter(true);
+    } catch (e) { error ??= String(e); }
+    finally { lock(false); }
+    if (error) failed(error);
+    else if (adapters[sel]?.id === a.id) say(act === "release" ? L("Lease released", "Release IP แล้ว")
+      : L("Lease renewed", "ได้ IP ใหม่แล้ว") + (adapters[sel].dhcpServer ? " · " + adapters[sel].dhcpServer : ""), "ok");
+    return;
   }
   const fresh = () => { const o = 100 + Math.floor(Math.random() * 150); return { address: `10.0.1.${o}`, subnet: "255.255.254.0", gateway: "10.0.0.1", dns1: "8.8.8.8", dns2: "8.8.4.4" }; };
   const none = { address: "", subnet: "", gateway: "", dns1: "", dns2: "" };
@@ -2671,6 +2903,329 @@ function leaseAction(act) {
 }
 
 // ---------- row buttons ----------
+// IP profiles: a named IP + DNS set, kept on this PC, for any adapter. Picking one fills the draft only, so Apply
+// still does the address check, the permission prompt and the test. Metrics and "first" belong to an adapter: not kept.
+const PROFILE_KEYS = ["ipAuto", "address", "subnet", "gateway", "gwMetric", "extra", "gws", "dnsAuto", "dns1", "dns2"];
+const profiles = () => { try { const v = JSON.parse(pref("octet-profiles") || "[]"); return Array.isArray(v) ? v.filter(p => p?.name && p.cfg) : []; } catch { return []; } };
+// Same name (any case): replaced. Returns the list as saved.
+function profileSave(name, cfg) {
+  name = String(name).trim(); if (!name) return profiles();
+  const cut = Object.fromEntries(PROFILE_KEYS.map(k => [k, structuredClone(cfg[k] ?? (k === "extra" || k === "gws" ? [] : ""))]));
+  const list = [...profiles().filter(p => p.name.toLowerCase() !== name.toLowerCase()), { name, cfg: cut }].sort((a, b) => a.name.localeCompare(b.name));
+  keep("octet-profiles", JSON.stringify(list)); return list;
+}
+function profileDelete(name) { const list = profiles().filter(p => p.name !== name); keep("octet-profiles", JSON.stringify(list)); return list; }
+// Onto the draft (the form then shows it as changed); a key the profile lacks stays as it is.
+function profileFill(d, p) { for (const k of PROFILE_KEYS) if (k in p.cfg) d[k] = structuredClone(p.cfg[k]); return d; }
+// ---- Moving profiles: one file out, that file or Simple IP Config's profiles.ini in ----
+const profileFile = () => JSON.stringify({ app: "Octet", profiles: profiles() }, null, 2);
+// A file's text. Old INI files carry no mark of their encoding: not UTF-8 means the Windows code page.
+function profileText(bytes) {
+  if (bytes[0] === 0xFF && bytes[1] === 0xFE) return new TextDecoder("utf-16le").decode(bytes);
+  try { return new TextDecoder("utf-8", { fatal: true }).decode(bytes); } catch { return new TextDecoder(lang === "th" ? "windows-874" : "windows-1252").decode(bytes); }
+}
+// Simple IP Config: a section per profile, its name with [ ] and line breaks spelled out. Adapter, memo and
+// "register in DNS" have no place in a profile here.
+function profileIni(text) {
+  const out = [];
+  for (const line of text.split(/\r?\n/)) {
+    const head = line.match(/^\s*\[(.*)\]\s*$/), eq = line.indexOf("=");
+    if (head) out.push({ name: head[1].replaceAll("{lb}", "[").replaceAll("{rb}", "]").replaceAll("{crlf}", " "), v: {} });
+    else if (out.length && eq > 0) out.at(-1).v[line.slice(0, eq).trim().toLowerCase()] = line.slice(eq + 1).trim();
+  }
+  const ip = v => /^[0.\s]*$/.test(v ?? "") ? "" : v;   // an empty field may be written as dots or zeros
+  return out.filter(p => p.name.toLowerCase() !== "options").map(({ name, v }) => ({ name, cfg: /^(true|false)$/i.test(v.ipauto) && {
+    ipAuto: /^true$/i.test(v.ipauto), address: ip(v.ipaddress), subnet: ip(v.ipsubnet), gateway: ip(v.ipgateway),
+    dnsAuto: /^true$/i.test(v.dnsauto), dns1: ip(v.ipdnspref), dns2: ip(v.ipdnsalt) } }));
+}
+// What a profile keeps, from a file nobody checked: only the known fields, as text. null: the form would refuse it.
+function profileClean(c) {
+  if (!c || typeof c !== "object") return null;
+  const text = v => typeof v === "string" ? v.trim() : "", ip = v => validIp(text(v)) ? text(v).split(".").map(Number).join(".") : text(v);
+  const rows = (v, f) => Array.isArray(v) ? v.map(x => f(x ?? {})) : [];
+  const ipAuto = c.ipAuto === true, out = { ipAuto, address: ip(c.address), subnet: ip(c.subnet), gateway: ip(c.gateway), gwMetric: text(c.gwMetric),
+    extra: rows(c.extra, x => ({ address: ip(x.address), subnet: ip(x.subnet) })), gws: rows(c.gws, x => ({ gateway: ip(x.gateway), metric: text(x.metric) })),
+    dnsAuto: ipAuto && c.dnsAuto === true, dns1: ip(c.dns1), dns2: ip(c.dns2) };   // a static IP takes no DNS from DHCP
+  if (problems(out, { gws: [], gwMetric: "" }).length) return null;
+  for (const k of ["address", "gateway", "dns1", "dns2"]) if (!validIp(out[k])) out[k] = "";   // unused on Automatic, so not refused above
+  return out;
+}
+// { added, same, bad: names left out }, or null when the text holds no profile. One already here is never changed: the
+// same name with other values goes in as "Name (2)".
+function profileImport(text) {
+  let found;
+  if (/^\s*\{/.test(text)) { try { found = JSON.parse(text).profiles; } catch {} } else { found = profileIni(text); if (!found.some(p => p.cfg)) return null; }
+  if (!Array.isArray(found) || !found.length) return null;
+  const list = profiles(), got = { added: 0, same: 0, bad: [] };
+  for (const p of found) {
+    const name = typeof p?.name === "string" ? p.name.replace(/[\x00-\x1f]+/g, " ").trim().slice(0, 40) : "", cfg = profileClean(p?.cfg);
+    if (!name || !cfg) { got.bad.push(name || "?"); continue; }
+    for (let n = 1; ; n++) {
+      const end = n > 1 ? ` (${n})` : "", as = name.slice(0, 40 - end.length) + end, here = list.find(x => x.name.toLowerCase() === as.toLowerCase());
+      if (!here) { list.push({ name: as, cfg }); got.added++; break; }
+      if (same(profileClean(here.cfg), cfg)) { got.same++; break; }
+    }
+  }
+  if (got.added) keep("octet-profiles", JSON.stringify(list.sort((a, b) => a.name.localeCompare(b.name))));
+  return got;
+}
+// ---- Switch port: which switch and port this cable goes to (CDP/LLDP), right of the device name ----
+// Per adapter id: { st: "listen" | "found" | "none" | "err", t0, n, at, err }. Unplugged, it's forgotten: a new cable listens again.
+const sw = {};
+const swOk = a => !!a && !mac && kind(a) === "ethernet" && a.state === "up";
+const swEl = (tag, cls, text, i) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; if (i !== undefined) e.style.setProperty("--i", i); return e; };
+function swListen(a) {
+  const s = sw[a.id] = { st: "listen", t0: Date.now() };
+  // Announcements come every 30-60 s: the wait is shown, never blocks anything.
+  net("switch_port", { id: String(a.id) })
+    .then(n => Object.assign(s, n ? { st: "found", n, at: Date.now() } : { st: "none" }), e => Object.assign(s, { st: "err", err: String(e) }))
+    .then(() => { if (sw[a.id] !== s) return; if (adapters[sel]?.id === a.id) swDraw(true); if (page === "info") renderInfo(); });
+}
+// The VLAN part: the switch's VLAN for this port, or the one this adapter tags. A button when the driver can tag (Windows only).
+function swVlan(a, n, i) {
+  const tag = a.vlan || 0, can = a.vlan != null && !mac, port = n?.vlan;
+  if (!can && !port) return null;
+  const v = swEl(can ? "button" : "span", "vl" + (tag ? " tagged" : ""), tag ? `tag ${tag}` : port ? `VLAN ${port}` : "VLAN");
+  v.title = tag && port && tag !== port ? L(`This adapter tags VLAN ${tag}, the switch says this port is VLAN ${port}`, `เครื่องนี้แท็ก VLAN ${tag} แต่ Switch บอกว่าพอร์ตนี้เป็น VLAN ${port}`)
+    : tag ? L(`This adapter tags VLAN ${tag}`, `เครื่องนี้แท็ก VLAN ${tag}`) : L("The switch's VLAN on this port", "VLAN ของพอร์ตนี้ตามที่ Switch บอก");
+  if (can) { v.title += L(" · click to change", " · กดเพื่อเปลี่ยน"); v.onclick = () => swVlanEdit(v); }
+  const w = swEl("span", "part vwrap", undefined, i); w.append(v); return w;
+}
+// Edited in place: Enter asks Windows (the admin prompt is the confirm), Esc or leaving puts it back.
+function swVlanEdit(b) {
+  const a = adapters[sel], tag = a.vlan || 0, i = swEl("input", "vin");
+  Object.assign(i, { inputMode: "numeric", maxLength: 4, placeholder: L("none", "ไม่มี"), value: tag || "" });
+  i.setAttribute("aria-label", L("VLAN to tag, empty for none", "VLAN ที่จะแท็ก เว้นว่างถ้าไม่แท็ก"));
+  b.replaceWith(i); i.focus(); i.select();
+  let over = false;
+  const done = keep => {
+    if (over) return; over = true;
+    const id = +i.value || 0;
+    $("a-sw")._key = ""; swDraw();
+    if (!keep || id === tag) return;
+    if (id > 4094) { say(L("A VLAN ID is 1 to 4094, empty for none", "VLAN ID คือ 1 ถึง 4094 เว้นว่างถ้าไม่แท็ก"), "bad", "warning"); return; }
+    adminChange({ op: "vlan", index: a.index, name: a.name, id }, id ? L(`Tagging VLAN ${id}`, `แท็ก VLAN ${id} แล้ว`) : L("No VLAN tag now", "เอาแท็ก VLAN ออกแล้ว"));
+  };
+  i.oninput = () => { i.value = i.value.replace(/\D/g, ""); };
+  i.onkeydown = e => { if (e.key === "Enter") done(true); if (e.key === "Escape") done(false); };
+  i.onblur = () => done(false);
+}
+function swDraw(anim = false) {
+  const a = adapters[sel], el = $("a-sw"), t = el.querySelector(".t");
+  if (!swOk(a)) {
+    if (a) delete sw[a.id];
+    clearInterval(el._tick); el._key = ""; el.classList.remove("found", "anim");
+    const k = a && !mac ? kind(a) : "", why = k === "wifi" ? L("Switch port: on a cable only", "พอร์ต Switch: ดูได้เฉพาะสาย LAN") : k === "ethernet" ? L("Plug in to find the switch", "เสียบสายเพื่อหา Switch") : "";
+    el.hidden = !why; el.title = why ? L("Read from the switch's CDP or LLDP announcement", "อ่านจากประกาศ CDP หรือ LLDP ของ Switch") : "";
+    el.querySelector(".t").replaceChildren(swEl("span", "", why));
+    return;
+  }
+  const s = sw[a.id] ?? (swListen(a), sw[a.id]);
+  // Redrawn only when something it shows changed: renderAdapterFacts runs often, and a VLAN being typed must survive it.
+  const key = JSON.stringify([a.id, s.st, s.n, a.vlan, lang]);
+  if (key === el._key && !el.hidden) return;
+  el._key = key; el.hidden = false; clearInterval(el._tick);
+  el.classList.toggle("found", s.st === "found"); el.classList.toggle("anim", anim && !calm.matches); el.title = "";
+  if (s.st === "listen") {
+    const secs = swEl("span", "secs"), wire = swEl("span", "wire"); wire.setAttribute("aria-hidden", "true");
+    t.replaceChildren(swEl("span", "", L("Finding the switch", "กำลังหา Switch")), wire, secs);
+    const tick = () => { secs.textContent = Math.max(0, 65 - Math.round((Date.now() - s.t0) / 1000)) + " s"; };
+    tick(); el._tick = setInterval(tick, 1000);
+    return;
+  }
+  if (s.st !== "found") {
+    const again = swEl("button", "again", L("Listen again", "ฟังอีกครั้ง"));
+    again.onclick = () => { swListen(a); swDraw(); };
+    const what = swEl("span", "", s.st === "none" ? L("No switch heard", "ไม่ได้ยิน Switch") : L("Switch unknown", "ไม่ทราบ Switch"));
+    el.title = s.st === "none" ? L("Nothing announced CDP or LLDP in 65 s: an unmanaged switch, or it's turned off", "ไม่มี CDP/LLDP ใน 65 วินาที: Switch ธรรมดา หรือปิดไว้") : s.err;
+    t.replaceChildren(...[what, swVlan(a, null), again].filter(Boolean));
+    return;
+  }
+  const n = s.n, b = x => { const e = swEl("b"); e.textContent = x; return e; };
+  const p1 = swEl("span", "part", undefined, 0), p2 = swEl("span", "part", undefined, 2); p1.append(b(n.switch || n.mac)); p2.append(b(n.port));
+  const v = swVlan(a, n, 4);
+  el.title = `${(n.proto || "").toUpperCase()} ${L("from", "จาก")} ${n.switch || n.mac}` + ([n.model, n.mgmt].filter(Boolean).length ? ` (${[n.model, n.mgmt].filter(Boolean).join(", ")})` : "");
+  t.replaceChildren(...[p1, swEl("span", "part sep", "›", 1), p2, v && swEl("span", "part sep", "·", 3), v].filter(Boolean));
+}
+
+// ---- Profiles: the first row of IP & DNS ----
+// Which profile the setup in `d` is: "Automatic (DHCP)" (always there), a saved one, or "" (Custom).
+const PF_IP = ["address", "subnet", "gateway", "gwMetric", "extra", "gws"], PF_DNS = ["dns1", "dns2"];
+function pfMatch(d) {
+  if (d.ipAuto && d.dnsAuto) return L("Automatic (DHCP)", "อัตโนมัติ (DHCP)");
+  return profiles().find(p => PROFILE_KEYS.every(k => !(k in p.cfg) || p.cfg.ipAuto && PF_IP.includes(k) || p.cfg.dnsAuto && PF_DNS.includes(k) || same(p.cfg[k] ?? "", d[k] ?? "")))?.name ?? "";
+}
+const pfShort = c => c.ipAuto ? L("automatic", "อัตโนมัติ") : `${c.address}/${prefixOf(c.subnet)}`;
+function pfDraw() {
+  const n = document.querySelector(".pfsel .n"); if (!n || !draft) return;
+  const name = pfMatch(draft), shown = name || L("Custom", "กำหนดเอง");
+  n.classList.toggle("custom", !name);
+  if (n.dataset.name !== shown) { n.dataset.name ? roll(n, shown) : (n.textContent = shown); n.dataset.name = shown; }   // the roll leaves ghosts in the text for a moment
+  $("pf-save").disabled = !!name || busyNow;
+  trayTell();
+}
+function pfClose() { $("pf-list").hidden = true; $("pf-sel").setAttribute("aria-expanded", false); }
+function pfOpen() {
+  const list = $("pf-list"), cur = pfMatch(draft);
+  const row = (name, sub, icon, onpick, ondel, key = name) => {
+    const r = swEl("div", "pfrow" + (name === cur ? " cur" : "")), p = swEl("button", "pick");
+    p.setAttribute("role", "option"); p.setAttribute("aria-selected", name === cur);
+    p.append(swEl("i", "ph " + (name === cur ? "ph-check" : icon)), swEl("span", "", name), swEl("small", "", sub));
+    p.onclick = () => { pfClose(); onpick(); };
+    r.append(p);
+    if (!mac && pfTakes(adapters[sel])) {
+      const x = swEl("button", "del go"); x.title = L(`Desktop shortcut: ${name} on ${adapters[sel].name}`, `Shortcut บนเดสก์ท็อป: ${name} ที่ ${adapters[sel].name}`); x.setAttribute("aria-label", x.title);
+      x.append(swEl("i", "ph ph-desktop")); x.onclick = e => { e.stopPropagation(); pfClose(); $("pf-sel").focus(); pfShortcut(key); }; r.append(x);
+    }
+    if (ondel) { const x = swEl("button", "del"); x.title = L(`Delete ${name}`, `ลบ ${name}`); x.setAttribute("aria-label", x.title); x.append(swEl("i", "ph ph-x")); x.onclick = e => { e.stopPropagation(); ondel(); pfOpen(); pfDraw(); }; r.append(x); }
+    return r;
+  };
+  const auto = L("Automatic (DHCP)", "อัตโนมัติ (DHCP)");
+  list.replaceChildren(row(auto, L("always here", "มีให้เสมอ"), "ph-arrows-clockwise", () => pfPick({ cfg: { ipAuto: true, dnsAuto: true } }), null, ""),
+    ...(profiles().length ? [swEl("hr")] : []),
+    ...profiles().map(p => row(p.name, pfShort(p.cfg), "ph-stack", () => pfPick(p), () => profileDelete(p.name))), pfMove());
+  list.hidden = false; $("pf-sel").setAttribute("aria-expanded", true);
+  (list.querySelector(".cur .pick") || list.querySelector(".pick")).focus();
+}
+// The list's foot: profiles in from a file, and out to one.
+function pfMove() {
+  const foot = swEl("div", "pfmove"), b = (icon, text, title, go) => {
+    const x = swEl("button", "pick"); x.setAttribute("role", "option"); x.setAttribute("aria-selected", false); x.title = title;
+    x.append(swEl("i", "ph " + icon), swEl("span", "", text)); x.onclick = () => { pfClose(); $("pf-sel").focus(); go(); }; return x;
+  };
+  const out = b("ph-upload-simple", L("Export", "ส่งออก"), L("Save every profile to a file in Downloads", "บันทึกทุกโปรไฟล์เป็นไฟล์ใน Downloads"), pfExport);
+  out.disabled = !profiles().length;
+  foot.append(b("ph-download-simple", L("Import…", "นำเข้า…"), L("From an Octet file, or Simple IP Config's profiles.ini", "จากไฟล์ของ Octet หรือ profiles.ini ของ Simple IP Config"), pfPickFile), out);
+  return foot;
+}
+const pfFile = Object.assign(swEl("input"), { type: "file", accept: ".json,.ini" });
+pfFile.onchange = async () => {
+  const f = pfFile.files[0]; pfFile.value = "";
+  if (f) pfTake(f.name, f.size > 1e6 ? null : new Uint8Array(await f.arrayBuffer().catch(() => new ArrayBuffer(0))));
+};
+// On Windows Rust asks for the file: WebView2 opens no file window while Octet runs as administrator.
+async function pfPickFile() {
+  if (!tauri || mac) return pfFile.click();
+  try { const got = await invoke("open_profiles"); if (got) pfTake(...got); }
+  catch (e) { say(L("Could not open the file: ", "เปิดไฟล์ไม่ได้: ") + e, "bad", "warning"); }
+}
+function pfTake(name, bytes) {
+  const got = !bytes || bytes.length > 1e6 ? null : profileImport(profileText(Uint8Array.from(bytes)));
+  if (!got) { say(L(`No profiles in ${name}`, `ไม่มีโปรไฟล์ใน ${name}`), "bad", "warning"); return; }
+  pfDraw();
+  say([L(`${got.added} imported`, `นำเข้า ${got.added}`), got.same && L(`${got.same} already here`, `มีอยู่แล้ว ${got.same}`), got.bad.length && L(`${got.bad.length} left out`, `ใช้ไม่ได้ ${got.bad.length}`)].filter(Boolean).join(" · "),
+    got.bad.length ? "bad" : "ok", got.bad.length ? "warning" : "check");
+  if (got.bad.length) $("status").title = L("Left out, the values are not valid: ", "ไม่ได้นำเข้าเพราะค่าไม่ถูกต้อง: ") + got.bad.join(", ");
+}
+async function pfExport() {
+  try {
+    const path = await net("save_profiles", { text: profileFile() });
+    say(L(`Saved in Downloads: ${path.split(/[\\/]/).pop()}`, `บันทึกใน Downloads แล้ว: ${path.split(/[\\/]/).pop()}`), "ok", "check"); $("status").title = path;
+  } catch (e) { say(L("Could not save the file: ", "บันทึกไฟล์ไม่ได้: ") + e, "bad", "warning"); }
+}
+function pfPick(p) { draft = profileFill(structuredClone(draft), p); renderForm(true); }
+// ---- Profiles from outside the window: the tray and desktop shortcuts (Windows) ----
+// Picked there, a profile goes through the form and Apply like any other. The window comes up only to ask something or to
+// say what went wrong: `unseen` is on from the pick until it ends (say, ask and failed read it).
+function bringUp() {
+  unseen = false;
+  if (page !== "ip") showPage("ip");   // where the question, the fields and the answer are
+  if (settingsOpen()) closeSettings();
+  if (speedOpen()) closeSpeed();
+  if (tauri) invoke("show_window").catch(() => {});
+}
+function pfTakes(a) { return !hidden.has(a.id) && a.state !== "disabled" && !a.ppp; }
+async function pfApply(id, name, fill = false) {   // name "": Automatic (DHCP); fill: stop before Apply
+  trayTold = ""; trayTell();   // Windows has turned the picked item's tick over by itself: the menu is drawn as things are
+  const no = text => { bringUp(); say(text, "bad", "warning"); };
+  const i = adapters.findIndex(a => String(a.id) === id && pfTakes(a)), p = name ? profiles().find(x => x.name === name) : { cfg: { ipAuto: true, dnsAuto: true } };
+  if (busyNow || document.querySelector("dialog[open]")) return bringUp();   // something is already asked or under way: that first
+  if (i < 0) return no(L("That adapter is not available now", "ตอนนี้ใช้อะแดปเตอร์นั้นไม่ได้"));
+  if (!p) return no(L(`No profile named ${name}`, `ไม่มีโปรไฟล์ชื่อ ${name}`));
+  if (changed().length) return no(L("Apply or revert your changes first", "บันทึกหรือย้อนกลับค่าที่แก้ไว้ก่อน"));
+  if (page !== "ip") showPage("ip");
+  if (i !== sel) await select(i);
+  pfPick(p);
+  if (problems().length) return bringUp();   // the form marks them
+  if (!changed().length) return;
+  if (fill) { bringUp(); say(L("Filled in: check it, then Apply", "กรอกให้แล้ว ตรวจดูแล้วกดบันทึก")); return; }
+  unseen = true; $("apply").onclick();
+}
+// Octet was started from a shortcut, or again while it runs. Rust says whether to fill only: see launch_pick.
+async function pfLaunch() { const x = await invoke("launch_pick").catch(() => null); if (x) await pfApply(...x); }
+async function pfShortcut(name) {
+  const a = adapters[sel], what = name || "Automatic (DHCP)";
+  try {
+    const made = await net("make_shortcut", { id: String(a.id), profile: name, title: `${what} - ${a.name}` });
+    say(L(`On the desktop: ${made}`, `อยู่บนเดสก์ท็อปแล้ว: ${made}`), "ok", "check"); $("status").title = made;
+  } catch (e) { say(L("Could not make the shortcut: ", "สร้าง Shortcut ไม่ได้: ") + e, "bad", "warning"); }
+}
+// The prompt was declined: the picked values leave the form, or the next pick would find them as edits to apply first.
+function pfDrop() { unseen = false; draft = structuredClone(cfgOf(adapters[sel])); renderForm(true); }
+// What the tray menu offers: each Ethernet and Wi-Fi adapter, named, with the profile it has.
+function trayTell() {
+  if (!tauri || mac) return;
+  const now = c => c.ipAuto && c.dnsAuto ? "" : pfMatch(c) || null;
+  const menu = { profiles: profiles().map(p => p.name), adapters: adapters.filter(a => pfTakes(a) && ["ethernet", "wifi"].includes(kind(a))).map(a => ({ id: String(a.id), name: a.name, now: now(cfgOf(a)) })) };
+  const key = JSON.stringify(menu); if (key === trayTold) return;
+  trayTold = key; invoke("tray_profiles", menu).catch(() => { trayTold = ""; });
+}
+// ---- end of profiles from outside ----
+$("pf-sel").onclick = e => { e.stopPropagation(); if (busyNow || $("pf-sel").querySelector("input")) return; $("pf-list").hidden ? pfOpen() : pfClose(); };
+$("pf-list").addEventListener("keydown", e => {
+  const picks = [...$("pf-list").querySelectorAll(".pick")], i = picks.indexOf(document.activeElement);
+  if (e.key === "Escape") { pfClose(); $("pf-sel").focus(); }
+  else if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); picks[(i + (e.key === "ArrowDown" ? 1 : -1) + picks.length) % picks.length]?.focus(); }
+});
+document.addEventListener("click", e => { if (!$("pf-list").hidden && !$("pf-list").contains(e.target)) pfClose(); });
+// + : the field becomes the name box. Enter saves this setup (a name in use is replaced), Esc puts it back.
+$("pf-save").onclick = () => {
+  pfClose();
+  const s = $("pf-sel"), was = [...s.childNodes], i = swEl("input");
+  i.placeholder = L("Name this setup, then Enter", "ตั้งชื่อ แล้วกด Enter"); i.setAttribute("aria-label", L("Profile name", "ชื่อโปรไฟล์")); i.maxLength = 40;
+  s.replaceChildren(swEl("i", "ph ph-stack"), i); i.focus();
+  let over = false;
+  const end = name => {
+    if (over) return; over = true;
+    s.replaceChildren(...was);
+    if (name) { profileSave(name, draft); say(L(`Saved as ${name}`, `บันทึกเป็น ${name} แล้ว`), "ok", "check"); }
+    pfDraw(); s.focus();
+  };
+  i.onkeydown = e => { if (e.key === "Enter" && i.value.trim()) end(i.value.trim()); if (e.key === "Escape") end(""); };
+  i.onblur = () => end("");
+};
+
+// ---- IPv4 | IPv6 in Advanced: the switch sits where the "IP address" label was, so the list keeps its room ----
+const v6src = x => /^fe80/i.test(x) ? ["link-local", L("Only works on this cable", "ใช้ได้แค่ในสายเส้นนี้")]
+  : /^f[cd]/i.test(x) ? ["local", L("Unique local: inside this network only", "ใช้ในวงนี้เท่านั้น")] : ["global", L("Reaches the internet", "ออกอินเทอร์เน็ตได้")];
+function v6Show(v, anim = true) {
+  const adv = $("page-adv"), view = adv.querySelector(".v6view");
+  adv.querySelector(`.vseg input[value="${v}"]`).checked = true;
+  if (adv.classList.contains("v6") === (v === "6")) return;
+  adv.classList.toggle("v6", v === "6");
+  // The tile slides first, then the list slides in from the side it moved toward.
+  if (anim) (v === "6" ? [view] : [adv.querySelector(":scope > .ahead"), $("adv-list")]).forEach(el => { el.classList.remove("slide-l", "slide-r"); void el.offsetWidth; el.classList.add(v === "6" ? "slide-l" : "slide-r"); });
+}
+function v6Draw() {
+  const a = adapters[sel], seg = document.querySelector(".vseg"), view = document.querySelector(".v6view");
+  seg.hidden = !a || a.ipv6On === undefined;
+  if (seg.hidden) { v6Show("4", false); return; }
+  const on = !!a.ipv6On;
+  view.classList.toggle("off", !on);
+  view.querySelector(`input[name=v6on][value=${on ? "on" : "off"}]`).checked = true;
+  const rows = (a.ipv6 || []).map(x => {
+    const [src, why] = v6src(x), r = swEl("div", "v6row" + (src === "global" ? " main" : "")), ad = swEl("span", "addr", x), s = swEl("span", "src", src);
+    ad.title = x; s.title = why; r.append(ad, s); return r;
+  });
+  view.querySelector(".v6body > div").replaceChildren(...(rows.length ? rows : [swEl("p", "v6none", L("No IPv6 address yet", "ยังไม่มี IPv6"))]));
+  view.querySelector(".v6off p").textContent = L(`IPv6 is off on ${a.name}. IPv4 is not touched.`, `IPv6 ปิดอยู่ที่ ${a.name} ไม่กระทบ IPv4`);
+}
+document.querySelectorAll(".vseg input").forEach(r => r.onchange = () => v6Show(r.value));
+// On / Off goes to Windows at once: the admin prompt is the confirm, and a No puts the switch back.
+document.querySelectorAll(".v6view input[name=v6on]").forEach(r => r.onchange = () => {
+  const a = adapters[sel], on = r.value === "on"; if (!a || busyNow || on === !!a.ipv6On) return;
+  adminChange({ op: "ipv6", index: a.index, name: a.name, on }, on ? L("IPv6 on", "เปิด IPv6 แล้ว") : L("IPv6 off", "ปิด IPv6 แล้ว"));
+});
 const presets = [
   { name: "Google", logo: "google", ips: ["8.8.8.8", "8.8.4.4"] },
   { name: "Cloudflare", logo: "cloudflare", ips: ["1.1.1.1", "1.0.0.1"] },
@@ -2869,7 +3424,7 @@ document.querySelectorAll("input[name=lang]").forEach(x => x.onchange = () => {
     updShow(); renderMem(); renderAbout(); fbIdle();
   });
 });
-// Always run as administrator: saved now, and Octet restarts elevated if it isn't already.
+// Run as administrator when opened by hand (never when Windows starts it): saved now, and Octet restarts elevated if it isn't already.
 const showAdmin = on => { document.querySelector(`input[name=admin][value=${on ? "always" : "ask"}]`).checked = true; segIndex("admin"); };
 if (tauri) invoke("admin_state").then(s => showAdmin(s.always)).catch(() => {});
 else showAdmin(pref("octet-admin") === "1");
@@ -2885,12 +3440,24 @@ document.querySelectorAll("input[name=admin]").forEach(x => x.onchange = async (
   } catch (e) {
     // UAC declined: keep things as they were.
     showAdmin(!on); invoke("set_always_admin", { on: !on }).catch(() => {});
-    if (e) say(String(e), "bad");
+    if (e) failed(e);
   }
+});
+// Start with Windows, in the tray: Windows keeps the choice (startup.rs), and Task Manager can change it too.
+const showLogon = on => { document.querySelector(`input[name=logon][value="${on ? 1 : 0}"]`).checked = true; segIndex("logon"); };
+if (!tauri) showLogon(pref("octet-logon") === "1");
+else if (!mac) invoke("starts_with_windows").then(showLogon).catch(() => {});
+document.querySelectorAll("input[name=logon]").forEach(x => x.onchange = async () => {
+  const on = x.value === "1";
+  segIndex("logon");
+  if (!tauri) { keep("octet-logon", x.value); return; }
+  try { await invoke("set_start_with_windows", { on }); }
+  catch (e) { showLogon(!on); failed(e); }
 });
 // Settings sections slide the tab thumb and bring the new pane in.
 document.querySelectorAll("input[name=stab]").forEach(x => x.onchange = () => {
   segIndex("stab");
+  if (x.value === "feedback") fbIdle();   // the version and system it adds are known by now
   for (const p of document.querySelectorAll(".pane")) {
     const on = p.dataset.pane === x.value;
     if (on && p.hidden) { p.hidden = false; replay(p, "in"); } else if (!on) p.hidden = true;
@@ -2900,6 +3467,8 @@ tauri?.app.getVersion().then(v => { $("s-version").textContent = v; updShow(); }
 // Updates: Check, then Update (the whole exe, signature and version checked in update.rs), then Restart.
 const upd = { s: "idle", p: 0 };
 function updShow() {
+  // The menu bar (macOS) shows "Restart to update" and the like: it hears of each new state, not every progress tick.
+  if (mac && tauri && updShow.told !== upd.s + upd.v) { updShow.told = upd.s + upd.v; invoke("tray_update", { state: upd.s, version: upd.v || "" }).catch(() => {}); }
   const el = $("s-upd"), v = $("s-version").textContent, was = el.dataset.s;
   const [icon, say, go] = {
     idle: ["ph-arrows-clockwise", `Octet ${v}`, L("Check", "ตรวจ")],
@@ -2908,9 +3477,11 @@ function updShow() {
     new: ["ph-arrow-circle-up", L(`${upd.v} is out`, `มี ${upd.v} แล้ว`), L("Update", "อัปเดต")],
     getting: ["ph-download-simple", L(`Downloading ${upd.v}`, `กำลังโหลด ${upd.v}`), ""],
     ready: ["ph-sparkle", L(`${upd.v} is ready`, `${upd.v} พร้อมแล้ว`), L("Restart", "รีสตาร์ท")],
+    restarting: ["ph-circle-notch", L("Restarting…", "กำลังรีสตาร์ท…"), ""],
+    "restart-failed": ["ph-warning-circle", L("Could not restart Octet", "รีสตาร์ท Octet ไม่สำเร็จ"), L("Retry restart", "ลองรีสตาร์ทอีกครั้ง")],
     failed: ["ph-warning-circle", upd.err, L("Retry", "ลองใหม่")],
   }[upd.s];
-  el.dataset.tip = upd.s === "failed" ? upd.err : "";
+  el.dataset.tip = ["failed", "restart-failed"].includes(upd.s) ? upd.err : "";
   el.dataset.s = upd.s; el.style.setProperty("--p", upd.p);
   const when = ["idle", "latest"].includes(upd.s) && updWhen();
   el.querySelector(".pct").textContent = upd.s === "getting" ? `${Math.round(upd.p * 100)}%` : when ? L(`· checked ${when}`, `· ตรวจ ${when}`) : "";
@@ -2923,7 +3494,7 @@ function updShow() {
   // The icon pops in, turned a little, as the words roll over.
   const i = el.querySelector(".upd-say i");
   i.className = `ph ${icon}`;
-  if (was && !calm.matches && upd.s !== "checking") i.animate([{ transform: "scale(0.3) rotate(-90deg)", opacity: 0 }, { transform: "none", opacity: 1 }],
+  if (was && !calm.matches && !["checking", "restarting"].includes(upd.s)) i.animate([{ transform: "scale(0.3) rotate(-90deg)", opacity: 0 }, { transform: "none", opacity: 1 }],
     { duration: 380, easing: "cubic-bezier(0.34, 1.56, 0.64, 1)" });
   roll(el.querySelector(".t"), say);
   // The button slides to the width of its new word, or folds away.
@@ -2951,7 +3522,22 @@ const updApi = tauri ? {
   restart: async () => { upd.seen = false; },
 };
 tauri?.event.listen("update-progress", e => { if (upd.s === "getting") { upd.p = e.payload; updShow(); } });
-$("s-upd-go").onclick = async () => {
+// The menu bar (macOS): what its items ask of the page. Its own changes (DNS, Renew, Flush) run in Rust; a failure
+// comes here to be said, with the window brought up.
+tauri?.event.listen("tray", e => {
+  const a = e.payload;
+  // The buttons toggle these; the menu always opens them (already open: left as it is).
+  if (a === "settings") { if (!settingsOpen()) openSettings(); }
+  else if (a === "speed") { if (!speedOpen()) openSpeed(); }
+  else if (a === "update-download" && upd.s === "new") advanceUpdate();
+  else if (a === "update-restart" && ["ready", "restart-failed"].includes(upd.s)) advanceUpdate();
+  else if (a === "share-stopped") { forget("octet-share"); shDevs = []; shMndp = []; renderShare(); say(L("Sharing stopped", "หยุดแชร์แล้ว"), "ok"); }
+  else if (a === "shortcut") pfLaunch();
+  else if (a?.profile) pfApply(...a.profile);
+  else if (a?.error) say(String(a.error), "bad");
+});
+$("s-upd-go").onclick = advanceUpdate;
+async function advanceUpdate() {
   try {
     if (["idle", "latest", "failed"].includes(upd.s)) {
       upd.s = "checking"; updShow();
@@ -2962,17 +3548,21 @@ $("s-upd-go").onclick = async () => {
       upd.s = "getting"; upd.p = 0; updShow();
       await updApi.install(upd.v);
       upd.p = 1; upd.s = "ready"; updShow();
-    } else if (upd.s === "ready") {
+    } else if (["ready", "restart-failed"].includes(upd.s)) {
+      upd.s = "restarting"; updShow();
       await updApi.restart();
-      upd.s = "idle"; upd.p = 0; updShow();
+      // The native process exits on success. Only the demo returns to Idle.
+      if (!tauri) { upd.s = "idle"; upd.p = 0; updShow(); }
     }
   } catch (e) {
-    upd.s = "failed"; upd.err = String(e); upd.p = 0; updShow();
+    if (upd.s === "restarting") upd.s = "restart-failed";
+    else { upd.s = "failed"; upd.p = 0; }
+    upd.err = String(e); updShow();
   }
-};
+}
 // Under the row, once a newer version is found: the first points of its release notes.
 function updMore() {
-  const notes = ["new", "getting", "ready"].includes(upd.s) ? upd.notes || [] : [];
+  const notes = ["new", "getting", "ready", "restarting", "restart-failed"].includes(upd.s) ? upd.notes || [] : [];
   $("s-upd-notes").replaceChildren(...notes.map(t => Object.assign(document.createElement("li"), { textContent: t })));
   $("s-upd-notes").hidden = $("s-upd-notes-gap").hidden = !notes.length;
 }
@@ -2984,20 +3574,25 @@ function updWhen() {
 document.querySelector(`input[name=updauto][value="${pref("octet-upd-auto") === "1" ? 1 : 0}"]`).checked = true; segIndex("updauto");
 document.querySelectorAll("input[name=updauto]").forEach(x => x.onchange = () => { segIndex("updauto"); keep("octet-upd-auto", x.value); });
 // Off unless asked: Octet talks to nothing outside your network on its own.
-if (pref("octet-upd-auto") === "1") setTimeout(() => upd.s === "idle" && $("s-upd-go").click(), 4000);
+// Auto: found one, download it too. The exe on disk is then the new one, so the next start runs it; Restart only brings it sooner.
+if (pref("octet-upd-auto") === "1") setTimeout(async () => {
+  if (upd.s !== "idle") return;
+  await advanceUpdate();
+  if (upd.s === "new") advanceUpdate();
+}, 4000);
 updShow();
 // Links open in the default browser; inside the app only these known pages can be opened.
 const links = {
-  repo: "https://github.com/MrTomato77/octet",
-  releases: "https://github.com/MrTomato77/octet/releases",
-  notices: "https://github.com/MrTomato77/octet/blob/main/THIRD-PARTY-NOTICES.md",
+  repo: "https://github.com/octet-app/octet",
+  releases: "https://github.com/octet-app/octet/releases",
+  notices: "https://github.com/octet-app/octet/blob/main/THIRD-PARTY-NOTICES.md",
   simpleip: "https://github.com/KurtisLiggett/Simple-IP-Config",
-  issue: "https://github.com/MrTomato77/octet/issues/new",   // the app adds the version and system (Rust, main.rs)
+  issue: "https://github.com/octet-app/octet/issues/new",   // the app adds the version and system (Rust, main.rs)
 };
 // About: what this version brought, and the system in one line for a ticket or an issue.
-const NEWS = { v: "0.2.2",
-  en: ["Settings, General: rows grouped under headings", "Octet.exe is about 1 MB smaller", "Smoother speed test, scan and ping graph"],
-  th: ["การตั้งค่า หน้าทั่วไป: จัดเป็นหมวดมีหัวข้อ", "Octet.exe เล็กลงราว 1 MB", "Speed Test, Scan และกราฟ Ping ลื่นขึ้น"] };
+const NEWS = { v: "0.5.0",
+  en: ["Move profiles between PCs, or bring them from Simple IP Config", ...(mac ? [] : ["Pick a profile from the tray or a desktop shortcut", "Start with Windows, in the tray"]), "A warning when another adapter of this PC has the address"],
+  th: ["ย้ายโปรไฟล์ข้ามเครื่อง หรือนำเข้าจาก Simple IP Config", ...(mac ? [] : ["เลือกโปรไฟล์จาก tray หรือ Shortcut บนเดสก์ท็อป", "เปิดพร้อม Windows ใน tray"]), "เตือนเมื่ออะแดปเตอร์อื่นในเครื่องนี้ใช้ IP นั้นอยู่แล้ว"] }
 // The app asks Tauri for its version (above); the demo, here and on the website, shows the version these notes are for.
 if (!tauri) { $("s-version").textContent = NEWS.v; updShow(); }
 function renderAbout() {
@@ -3021,33 +3616,42 @@ function renderMem() {
   $("s-mem-clear").classList.toggle("gone", !n); $("s-mem-clear").disabled = !n;   // folds away like Updates' button
 }
 // Feedback: the text goes to a relay that opens the GitHub issue (worker/), so no GitHub account is needed.
+// One state for the whole flow: "idle", "sending" (the pop-up may be closed meanwhile) or a sent issue's number.
+let fbState = "idle";
 function fbIdle() {
-  const idea = document.querySelector("input[name=fbkind]:checked").value === "idea", n = $("fb-text").value.trim().length;
-  $("fb-row").textContent = L("A problem or an idea, no account needed", "ปัญหาหรือไอเดีย ไม่ต้องมีบัญชี");
-  $("fb-sub").textContent = L("Goes to the Octet team on GitHub", "ส่งถึงทีม Octet ผ่าน GitHub");
+  if (fbState === "sending") return;
+  const idea = document.querySelector("input[name=fbkind]:checked").value === "idea", n = $("fb-text").value.trim().length, sent = typeof fbState === "number";
+  // The heading follows the kind: its icon pops in, its words roll, its tile takes the kind's colour.
+  const title = sent ? L(`Sent as issue #${fbState}, thank you`, `ส่งแล้ว issue #${fbState} ขอบคุณครับ`) : idea ? L("Share an idea", "เสนอไอเดีย") : L("Report a problem", "แจ้งปัญหา");
+  const tile = $("fb-tile"), icon = sent ? "ph ph-check" : idea ? "ph ph-lightbulb" : "ph ph-bug";
+  if ($("fb-title").dataset.t !== title) { $("fb-title").dataset.t ? roll($("fb-title"), title) : ($("fb-title").textContent = title); $("fb-title").dataset.t = title; }
+  if (tile.firstChild.className !== icon) popIcon(tile.firstChild, icon);
+  tile.className = "fb-tile " + (sent ? "sent" : idea ? "" : "fix");
+  $("fb-sub").textContent = L("Goes to the Octet team on GitHub · no account needed", "ส่งถึงทีม Octet ผ่าน GitHub · ไม่ต้องมีบัญชี");
   $("fb-text").placeholder = idea ? L("What would make Octet better for you?", "อยากให้ Octet ทำอะไรได้เพิ่ม?")
     : L("What happened, and what did you expect?", "เกิดอะไรขึ้น แล้วคาดว่าควรเป็นแบบไหน?");
   // What goes along, so nothing is sent unseen; a few words are needed before Send wakes up.
   const sys = $("s-sys").dataset.full || "";
   $("fb-say").className = "fb-say";
-  $("fb-say").innerHTML = `<span></span><span>${n}/4000</span>`;
-  $("fb-say").firstChild.textContent = n && n < 5 ? L("A few more words…", "เขียนอีกนิด…") : L(`Adds: Octet ${sys}`, `แนบ: Octet ${sys}`);
-  $("fb-say").firstChild.title = `Octet ${sys}`;
-  $("fb-no").textContent = L("Cancel", "ยกเลิก");
+  $("fb-say").textContent = n && n < 5 ? L("A few more words…", "เขียนอีกนิด…") : L(`Adds Octet ${sys}`, `แนบ Octet ${sys}`);
+  $("fb-say").title = `Octet ${sys}`;
+  $("fb-count").textContent = `${n}/4000`;
   $("fb-send").disabled = n < 5;
 }
 document.querySelectorAll("input[name=fbkind]").forEach(x => x.onchange = () => { segIndex("fbkind"); fbIdle(); });
-$("fb-open").onclick = () => { fbIdle(); $("fb").showModal(); centre($("fb")); $("fb-text").focus(); };
-$("fb-text").oninput = () => { if (!$("fb").classList.contains("sending")) fbIdle(); };
+// About's "Report a problem" lands here, on A problem.
+$("s-report").onclick = () => { const k = document.querySelector("input[name=fbkind][value=fix]"); k.checked = true; segIndex("fbkind"); fbIdle();
+  const t = document.querySelector("input[name=stab][value=feedback]"); t.checked = true; t.dispatchEvent(new Event("change")); $("fb-text").focus(); };
+$("fb-text").oninput = () => { if (typeof fbState === "number") fbState = "idle"; fbIdle(); };   // a new message: the thank-you gives way
 $("fb-send").onclick = async () => {
-  const d = $("fb"), kind = document.querySelector("input[name=fbkind]:checked").value, text = $("fb-text").value.trim();
-  d.classList.add("sending"); $("fb-send").disabled = true; $("fb-say").textContent = L("Sending…", "กำลังส่ง…");
+  const kind = document.querySelector("input[name=fbkind]:checked").value, text = $("fb-text").value.trim();
+  if (fbState === "sending") return;
+  fbState = "sending"; $("fb-send").disabled = true; $("fb-say").textContent = L("Sending…", "กำลังส่ง…");
   try {
-    const n = tauri ? await invoke("send_feedback", { kind, text }) : await new Promise(r => setTimeout(() => r(42), 700));
-    $("fb-text").value = ""; d.close(); fbIdle();
-    $("fb-row").textContent = L(`Sent as issue #${n} · thank you`, `ส่งแล้ว issue #${n} · ขอบคุณครับ`);
-  } catch (e) { $("fb-say").className = "fb-say bad"; $("fb-say").textContent = String(e); $("fb-send").disabled = false; }
-  d.classList.remove("sending");
+    fbState = tauri ? await invoke("send_feedback", { kind, text }) : await new Promise(r => setTimeout(() => r(42), 700));
+    if ($("fb-text").value.trim() === text) $("fb-text").value = "";   // typed on meanwhile: that is the next message
+    fbIdle();
+  } catch (e) { fbState = "idle"; fbIdle(); $("fb-say").className = "fb-say bad"; $("fb-say").textContent = String(e); }
 };
 fbIdle();
 $("s-mem-clear").onclick = () => { keep("octet-seen", "{}"); renderMem(); $("s-mem").focus(); };   // the button goes: focus stays in the row
@@ -3067,6 +3671,9 @@ for (const d of document.querySelectorAll("dialog")) {
 }
 function translate() {
   document.querySelectorAll("[data-t]").forEach(el => { const v = T[lang][el.dataset.t]; if (typeof v === "string") el.textContent = v; });
+  $("admin-ask").dataset.tip = L("A UAC prompt for each change", "ถาม UAC ทุกครั้งที่เปลี่ยนค่า");
+  $("admin-open").dataset.tip = L("One UAC prompt when you open Octet. Started with Windows, it asks for each change", "ถาม UAC ครั้งเดียวตอนเปิด Octet เอง ถ้าเปิดพร้อมเครื่องจะถามเมื่อเปลี่ยนค่า");
+  $("logon-tray").dataset.tip = L("Without admin rights, so Windows won't ask each time", "ไม่ใช้สิทธิ์ Admin จึงไม่ถามทุกครั้งที่เปิดเครื่อง");
   $("ip-auto").title = L("Get an IP from the DHCP server", "รับ IP จาก DHCP server");
   if (window.pagesReady) { measureFoot(); alignFoot(); }
 }
@@ -3307,7 +3914,11 @@ function advRow() {
   el.append(ord, ipHost, sl, pre, to, gwHost);
   // The empty row turns real on the first keystroke.
   const real = () => { if (row === adv.ph) promote(row); return at(); };
-  row.ipf = ipField(ipHost, `advip${advUid++}`, true, false, v => { const n = real(); putAddr(n, { ...addrAt(n), address: v }); sync("adv"); });
+  // A whole address with no CIDR yet gets /24, shown in the box: the gateway column stays optional.
+  row.ipf = ipField(ipHost, `advip${advUid++}`, true, false, v => {
+    const n = real(); if (validIp(v) && pre.value === "") pre.value = 24;
+    putAddr(n, { ...addrAt(n), address: v, ...(pre.value !== "" && { subnet: masks[+pre.value] ?? "" }) }); sync("adv");
+  });
   row.gwf = ipField(gwHost, `advgw${advUid++}`, true, false, v => {
     real();
     const gs = gwsOf(draft);
@@ -3483,9 +4094,9 @@ function pickRow(row) { probe.pick = probe.rows.indexOf(row); paintProbe(); }
 // address) keeps the same page, just with nothing to pick or ping.
 function probeBuild() {
   const a = adapters[sel], c = a?.cfg || {};
-  probe.live = a?.state === "up" && validIp(c.address);
+  probe.live = a?.state === "up" && !hidden.has(a.id) && validIp(c.address);
   const want = probe.live ? [[c.gateway || "", "Gateway"], [c.dns1 && c.dns1 !== c.gateway ? c.dns1 : "", "DNS"]] : [["", "Gateway"], ["", "DNS"]];
-  const key = JSON.stringify([a?.id, probe.live, want]);
+  const key = JSON.stringify([a?.id, probe.live && c.address, want]);
   if (key === probe.key) return;
   const fresh = !probe.rows.length;
   if (fresh) {
@@ -3505,17 +4116,16 @@ function probeBuild() {
   placeThumb(!fresh);
 }
 async function probeTick() {
-  // Minimised (or otherwise hidden): no pinging until the window shows again. Out of focus it keeps going.
+  // Minimised, in the tray or on another page: no pinging until Ping shows again. Out of focus it keeps going.
   // The graph's clock stops with it, so it picks up where it left off instead of stretching a line across the gap.
-  if (document.hidden) { probe.asleep = true; probe.sleptAt = performance.now(); return; }
+  if (document.hidden || inTray || page !== "probe") { if (!probe.asleep) { probe.asleep = true; probe.sleptAt = performance.now(); } return; }
   const t0 = Date.now();
-  if (adapters[sel]) probeBuild();
+  probeBuild();
   await Promise.all(probe.rows.filter(r => r.target).map(async r => {
-    const t = r.target, port = r.port || 0, source = adapters[sel]?.cfg.address || null, key = probe.key;   // out through this adapter
+    const t = r.target, port = r.port || 0, source = adapters[sel].cfg.address, samples = r.got;
     const v = await (port ? net("tcping", { address: t, port, source }) : net("ping", { address: t, source })).catch(() => null);
-    if ((r.port || 0) !== port || probe.key !== key) return;   // another adapter by now (maybe with the same gateway): not its reading
+    if ((r.port || 0) !== port || r.got !== samples || r.target !== t) return;
     r.closed = v?.closed !== undefined;   // refused: the device answered, nothing listens on that port
-    if (r.target !== t || !probe.rows.includes(r)) return;
     const ms = v === null ? null : v.open ?? v.closed ?? v.ms ?? v;
     r.got.push(ms); if (r.got.length > SLOTS) r.got.shift();
     // The graph keeps its own copy with arrival times: it moves by the clock, not by the pings.
@@ -3684,6 +4294,7 @@ $("probe-graph").addEventListener("pointermove", e => { probe.hx = e.clientX - e
 $("probe-graph").addEventListener("pointerleave", () => { probe.hx = null; gfx.wait = 0; });
 function probeShow(on) {
   if (!on) return;
+  wakeProbe();
   if (adapters[sel]) probeBuild();
   paintProbe(); placeThumb(false); alignFoot();
   wakeGraph();
@@ -3711,7 +4322,8 @@ function centreUnder(foot, over, pageEl) {
   Object.assign(foot.style, { marginLeft: `${g.left - dx - b.left - pad}px`, marginRight: `${b.right - pad - (g.right - dx)}px` });
 }
 new ResizeObserver(alignFoot).observe($("probe-graph"));
-document.addEventListener("visibilitychange", () => { if (!document.hidden && probe.asleep) { probe.asleep = false; probe.slept += performance.now() - probe.sleptAt; probeTick(); } });
+function wakeProbe() { if (!document.hidden && !inTray && page === "probe" && probe.asleep) { probe.asleep = false; probe.slept += performance.now() - probe.sleptAt; probeTick(); } }
+document.addEventListener("visibilitychange", wakeProbe);
 // ---------- Speed test: its own view, opened from the sidebar ----------
 // Download, then upload, against Cloudflare, out through the adapter on screen only (Rust pins the socket to it).
 // Nothing runs until Start. Another adapter, or closing the view, stops a test that is running.
@@ -4058,16 +4670,20 @@ $("open-speed").onclick = openSpeed;
 // ---------- Scan: who answers on this subnet ----------
 // scan_host answers { mac, vendor, ms } for an address something holds (ARP or ping), or null.
 // The page scrolls one /24 at a time, snapping, with a map in the header that lights the one on screen.
-// ponytail: up to a /22 (4 blocks, 1024 addresses); wider shows only the adapter's own /24, raise MAXB if needed.
+// ponytail: up to a /22 (4 blocks, 1024 addresses); wider sweeps only the adapter's own /24 and the gateway's, raise MAXB if needed.
 const MAXB = 4;
-const scan = { net: "", cells: [], blocks: [], hosts: {}, run: 0, done: 0, menu: null, first: 0, n: 1 };
+const scan = { net: "", cells: [], blocks: [], hosts: {}, run: 0, done: 0, menu: null, first: 0, n: 1, starts: [0] };
 const numIp = n => [24, 16, 8, 0].map(b => (n >>> b) & 255).join(".");
 for (let b = 0; b < MAXB; b++) {
   const g = document.createElement("div"); g.className = "sblock"; g.setAttribute("role", "rowgroup");
+  let row;
   for (let h = 0; h < 256; h++) {
+    if (h % 16 === 0) {
+      row = document.createElement("div"); row.className = "scan-row"; row.setAttribute("role", "row"); g.append(row);
+    }
     const i = b * 256 + h, c = document.createElement("button"); c.className = "scell"; c.tabIndex = -1; c.setAttribute("role", "gridcell");
     c.onclick = e => scanPick(i, e.currentTarget);
-    scan.cells.push(c); g.append(c);
+    scan.cells.push(c); row.append(c);
   }
   scan.blocks.push(g);
 }
@@ -4076,47 +4692,76 @@ $("scan-grid").append(...scan.blocks.flatMap((g, b) => b ? [scan.divs[b], g] : [
 // Where block b starts, in the grid's scroll space.
 const scanTop = b => scan.blocks[b].offsetTop - $("scan-grid").offsetTop;
 const scanGo = (b, how = calm.matches ? "instant" : "smooth") => $("scan-grid").scrollTo({ top: scanTop(b), behavior: how });
-$("scan-again").onclick = () => scanStart(true);
+$("scan-again").onclick = async () => { await vpnRead(); scanStart(true); };
 // The range swept: the adapter's own unless another was picked from the header (a secondary IP's, or one typed in).
 // `src` is the address the pings go out from: the adapter's own address inside that range, or its main one.
 const netOf = (ip, p) => p > 0 ? (ipNum(ip) >>> (32 - p)) << (32 - p) >>> 0 : 0;
+// A VPN hands out one address (/32), or a pair (/31): not a range, so the /24 around it stands in, reached by ping only (`tun`).
 const scanRanges = a => {
   const all = [[a.cfg.address, a.cfg.subnet], ...(a.extraIps || []).map((ip, i) => [ip, a.extraSubnets?.[i]])]
-    .filter(([ip]) => validIp(ip || "")).map(([ip, m]) => ({ ip, prefix: prefixOf(m || "") > 0 ? prefixOf(m) : 24 }));
+    .filter(([ip]) => validIp(ip || "")).map(([ip, m]) => {
+      const p = prefixOf(m || "");
+      return p > 30 ? { ip, prefix: 24, tun: true } : { ip, prefix: p > 0 ? p : 24 };
+    });
   return all.filter((x, i) => all.findIndex(y => y.prefix === x.prefix && netOf(y.ip, y.prefix) === netOf(x.ip, x.prefix)) === i);
 };
 const scanBasis = a => {
   if (scan.pickFor !== a?.id) { scan.pick = null; scan.typed = false; scan.pickFor = a?.id; }
   const own = a ? scanRanges(a) : [], r = scan.pick ?? own[0];
   if (!r) return null;
+  // Behind a VPN: its own way, even when this LAN has the same numbers.
+  if (r.vpn) return { ...r, src: r.vpn, off: true, tun: false };
   const home = own.find(o => inNet(r.ip, o.ip, Math.max(o.prefix, 1)));
-  return { ...r, src: home?.ip ?? a.cfg.address, off: !home };
+  return { ...r, src: home?.ip ?? a.cfg.address, off: !home || !!home.tun, tun: !!home?.tun };
+};
+// The ranges connected VPNs carry, for the list: Windows' own VPNs (L2TP, IKEv2, SSTP) are no adapter in the sidebar.
+let vpns = [];
+async function vpnRead() {
+  vpns = (await net("vpn_ranges").catch(() => [])).filter(v => v.tunnel || kind(v) === "vpn");
+  if (!scan.pick?.vpn || vpns.some(v => v.source === scan.pick.vpn && v.ip === scan.pick.ip && v.prefix === scan.pick.prefix)) return;
+  scan.pick = null;   // that VPN is gone
+  if (page === "scan") scanStart(true);
+}
+// End of vpnRead
+// A range that Windows or macOS sends into a VPN stays silent when asked from the Wi-Fi's own address: the VPN's address
+// to ask from, or null. Only for a VPN: the same 192.168.x may sit behind Wi-Fi and Ethernet both, and there the adapter you picked counts.
+const scanVia = async (a, ip) => {
+  const [src] = await Promise.all([net("route_source", { address: ip }).catch(() => null), vpnRead()]);   // the list has its name
+  if (!src || ownsIp(a, src)) return null;
+  const o = adapters.find(x => ownsIp(x, src));   // none: macOS doesn't list its VPNs
+  return !o || o.ppp || ["vpn", "virtual"].includes(kind(o)) ? src : null;
 };
 const scanBase = () => { const b = scanBasis(adapters[sel]); return b ? b.ip.split(".").slice(0, 3).join(".") : ""; };
 // Is this address anywhere on the grid?
-scan.has = ip => !!scan.net && validIp(ip || "") && ipNum(ip) >= scan.first && ipNum(ip) < scan.first + scan.n * 256;
+// Blocks need not touch: a wide subnet shows your own /24 and the gateway's. `at(i)` is cell i's address.
+scan.at4 = i => (scan.starts[i >> 8] ?? 0) + (i & 255);
+scan.has = ip => !!scan.net && validIp(ip || "") && scan.starts.slice(0, scan.n).some(b => ipNum(ip) >>> 8 === b >>> 8);
 function scanStart(again = false) {
-  const a = adapters[sel], basis = scanBasis(a), live = a?.state === "up" && !!basis, net = live ? scanBase() : "";
+  const a = adapters[sel], basis = scanBasis(a), live = a?.state === "up" && !hidden.has(a.id) && !!basis, net = live ? scanBase() : "";
   $("scan-grid").classList.toggle("off", !live);
   $("scan-again").disabled = !live;
   const p = live ? basis.prefix : -1, base = live ? ipNum(basis.ip) : 0;
-  Object.assign(scan, { src: live ? basis.src : "", off: live && basis.off });
+  Object.assign(scan, { src: live ? basis.src : "", off: live && basis.off, tun: live && basis.tun, vpn: live && basis.vpn });
   const netA = p > 0 ? (base >>> (32 - p)) << (32 - p) >>> 0 : -1, bcA = p > 0 ? (netA | (2 ** (32 - p) - 1)) >>> 0 : -1;
-  // Blocks: the whole subnet when it fits, else just the adapter's own /24.
-  const n = live && p > 0 && p < 24 && 2 ** (24 - p) <= MAXB ? 2 ** (24 - p) : 1;
-  const mine = (base >>> 8) << 8 >>> 0, first = n > 1 ? netA : mine, own = (mine - first) / 256;
+  // Blocks: the whole subnet when it fits, else the adapter's own /24, plus the gateway's when it sits in another one.
+  const fits = live && p > 0 && p < 24 && 2 ** (24 - p) <= MAXB, mine = (base >>> 8) << 8 >>> 0, gw = a?.cfg.gateway;
+  const gwB = live && !fits && !basis.off && p > 0 && p < 24 && validIp(gw || "") && inNet(gw, basis.ip, p) ? (ipNum(gw) >>> 8) << 8 >>> 0 : mine;
+  const starts = fits ? [...Array(2 ** (24 - p)).keys()].map(b => netA + b * 256) : [...new Set([mine, gwB])].sort((x, y) => x - y);
+  const n = starts.length, first = starts[0], own = starts.indexOf(mine);
   scanChips(a, basis, live);
   // A note for the footer: why this range shows less than usual.
   scan.note = !live ? "" : scan.off ? L("Past the gateway: ping only", "อยู่หลัง Gateway: ใช้ ping อย่างเดียว")
-    : n === 1 && p > 0 && p < 24 ? L(`Showing ${net}.x, too wide for all`, `แสดง ${net}.x วงใหญ่เกินจะสแกนทั้งหมด`) : "";
-  const key = `${net}|${n}|${first}|${scan.src}`;
-  if (!again && key === scan.key && scan.done) { scanTell(); return; }
+    : !fits && p > 0 && p < 24 ? L(`Part of a /${p}`, `บางส่วนของวง /${p}`) : "";
+  const key = JSON.stringify([a?.id, a?.index, a?.cfg.address, a?.extraIps, gw, net, netA, p, starts, scan.src, scan.off]);
+  if (!again && key === scan.key) { scanTell(); return; }
+  setScanPicks(false);
   // What this network showed before (its range and gateway): when each address last answered, and whether the router stands in.
   // Filled in once the gateway's MAC is known (the key includes it: 192.168.1.x at home and at work are different networks).
+  clearTimeout(scanWait);
   let memKey = "", mem = { ips: {} };
-  const run = ++scan.run; Object.assign(scan, { key, net, n, first, hosts: {}, done: 0, proxy: false, stand: [] });
+  const run = ++scan.run; Object.assign(scan, { key, net, n, first, starts, hosts: {}, done: 0, proxy: false, stand: [], via: null });
   scanMenu(null);
-  scan.blocks.forEach((g, b) => { g.hidden = scan.divs[b].hidden = b >= n; scan.divs[b].innerHTML = `<span>${numIp(first + b * 256)}<i>/24</i></span>`; });
+  scan.blocks.forEach((g, b) => { g.hidden = scan.divs[b].hidden = b >= n; scan.divs[b].innerHTML = b < n ? `<span>${numIp(starts[b])}<i>/24</i></span>` : ""; });
   scanMap(n);
   $("scan-grid").classList.toggle("one", n === 1);
   // The view rides along with the sweep (top to bottom), unless you scroll yourself; then it ends on your own block.
@@ -4124,14 +4769,15 @@ function scanStart(again = false) {
   scanGo(n > 1 ? 0 : own, "instant");
   scanSpy();
   // The network and broadcast addresses are the real subnet's, wherever they fall on the grid.
-  scan.edge = i => { const v = first + i; return !live || i >= n * 256 ? "" : v === netA ? "net" : v === bcA ? "bc" : p > 24 && (v < netA || v > bcA) ? "out" : ""; };
+  scan.edge = i => { const v = scan.at4(i); return !live || i >= n * 256 ? "" : v === netA ? "net" : v === bcA ? "bc" : p > 24 && (v < netA || v > bcA) ? "out" : ""; };
   scan.cells.forEach((c, i) => {
-    const e = scan.edge(i); c.className = "scell" + (e === "out" ? " out" : e ? " edge" : ""); c.textContent = e === "net" ? "NET" : e === "bc" ? "BC" : "";
+    const e = scan.edge(i); c.className = "scell" + (e === "out" ? " out" : e ? " edge" : "");
+    c.textContent = e === "net" ? "NET" : e === "bc" ? "BC" : live && !e ? String(scan.at4(i) & 255) : "";
     delete c.dataset.ip; delete c.dataset.tip; c.removeAttribute("aria-label");
-    if (e && e !== "out") c.dataset.tip = `${numIp(first + i)} · ` + (e === "bc" ? L("Broadcast: reaches every device here, not one", "Broadcast: ส่งถึงทุกเครื่องในวง ใช้เป็น IP ไม่ได้") : L("Network: names the subnet itself", "Network: ชื่อของวงนี้ ใช้เป็น IP ไม่ได้"));
+    if (e && e !== "out") c.dataset.tip = `${numIp(scan.at4(i))} · ` + (e === "bc" ? L("Broadcast: reaches every device here, not one", "Broadcast: ส่งถึงทุกเครื่องในวง ใช้เป็น IP ไม่ได้") : L("Network: names the subnet itself", "Network: ชื่อของวงนี้ ใช้เป็น IP ไม่ได้"));
   });
   scanTell();
-  scanCur(live ? base - first : 0, false);   // Tab lands on this PC's own address
+  scanCur(live ? own * 256 + (base & 255) : 0, false);   // Tab lands on this PC's own address
   if (!live) return;
   const todo = [...Array(n * 256).keys()].filter(i => !scan.edge(i));
   scan.total = todo.length;
@@ -4139,7 +4785,7 @@ function scanStart(again = false) {
   // and are let out a few per frame, lowest address first: the grid, ring and % move steadily.
   const q = [];
   const show = (i, got) => {
-      const ip = numIp(first + i), c = scan.cells[i]; c.dataset.ip = ip;
+      const ip = numIp(scan.at4(i)), c = scan.cells[i]; c.dataset.ip = ip;
       scan.hosts[i] = got;
       // Behind proxy ARP silence means the same as the router's stand-in answer (it rate-limits): both are likely free.
       // One or two addresses with the gateway's MAC are the router's own (an alias): in use. From the third on, it stands in for everyone.
@@ -4154,7 +4800,7 @@ function scanStart(again = false) {
       }
       // Quiet now but in use within the hour: a phone asleep, not a free address.
       const since = (!got || got.proxy) && Date.now() - (mem.ips[ip] ?? 0) < SEEN_MS ? Date.now() - mem.ips[ip] : 0;
-      const kind = ownsIp(a, ip) ? "me" : ip === a.cfg.gateway ? "gw" : since ? "used seen" : got?.proxy || (!got && scan.proxy) ? "maybe" : got ? "used" : "free";
+      const kind = scanRole(a, ip) || (since ? "used seen" : got?.proxy || (!got && scan.proxy) ? "maybe" : got ? "used" : "free");
       if (kind === "maybe") got = { proxy: true };
       if (since) got = { since };
       if (kind === "used") mem.ips[ip] = Date.now();
@@ -4186,10 +4832,15 @@ function scanStart(again = false) {
   // Proxy ARP (MikroTik Hotspot and the like): the router answers ARP for every address, so its MAC shows on empty ones.
   // Such an address counts as in use only if it answers ping or a common port itself; otherwise it is likely free.
   const gwIp = a.cfg.gateway, gwMac = !scan.off && validIp(gwIp || "") ? scanAsk(gwIp, a, scan.src).then(x => x?.mac ?? null) : Promise.resolve(null);
-  const ready = gwMac.then(m => { memKey = `${net}|${n}|${gwIp}|${m ?? ""}`; mem = seenLoad(memKey); if (run === scan.run) scan.proxy = !!mem.proxy; });
+  // Found past the router (pin): it answered from this adapter, so it is asked from there again.
+  const via = scan.vpn ? scan.vpn : scan.off && !scan.tun && !scan.pick?.pin ? scanVia(a, numIp(Math.max(mine, netA) + 1)) : null;
+  const ready = Promise.all([gwMac, via]).then(([m, v]) => {
+    memKey = `${net}|${n}|${gwIp}|${m ?? ""}${v ? `|${v}` : ""}`; mem = seenLoad(memKey);
+    if (run === scan.run) { scan.proxy = !!mem.proxy; scan.via = v; scanTell(); }
+  });
   const confirm = async (ip, x) => {
-    if (!x?.mac || x.ms != null || ip === gwIp || ownsIp(a, ip) || x.mac !== await gwMac) return x;
-    const open = await Promise.any(PROXY_PORTS.map(port => scanTcp(ip, port, scan.src || a.cfg.address)
+    if (!x?.mac || x.ms != null || ip === gwIp || ownsIp(a, ip) || x.mac !== await gwMac || run !== scan.run) return x;
+    const open = await Promise.any(PROXY_PORTS.map(port => scanTcp(ip, port, basis.src)
       .then(t => t?.open ? port : Promise.reject()))).catch(() => 0);
     return open ? { mac: null, vendor: null, ms: null, port: open } : { proxy: true };
   };
@@ -4197,9 +4848,12 @@ function scanStart(again = false) {
   const worker = async (_, w) => {
     await ready;
     while (todo.length && run === scan.run && !(scan.proxy && w >= 16)) {
-      const i = todo.shift(), ip = numIp(first + i);
+      const i = todo.shift(), ip = numIp(scan.at4(i));
       if (!todo.length) sent = performance.now();
-      const res = await confirm(ip, await scanAsk(ip, a, scan.src));
+      const ask = () => scanAsk(ip, a, scan.via || scan.src);
+      // Past a router or VPN the first ping is often lost while the far side looks up the device's MAC, so silence is
+      // asked about once more (one office: 30 answered the first, 13 more the second).
+      const res = await confirm(ip, await ask() ?? (scan.off && run === scan.run ? await ask() : null));
       if (run !== scan.run) return;
       q.push([i, res]); got++;
     }
@@ -4231,7 +4885,7 @@ $("scan-grid").addEventListener("keydown", e => {
 function scanMap(n) {
   $("scan-map").replaceChildren(...[...Array(n > 1 ? n : 0)].map((_, b) => {
     const s = document.createElement("button"); s.className = "sseg"; s.tabIndex = -1;
-    s.dataset.tip = `${numIp(scan.first + b * 256)}/24`;
+    s.dataset.tip = `${numIp(scan.starts[b])}/24`;
     s.setAttribute("aria-label", s.dataset.tip);
     s.onclick = () => { scan.follow = false; scanGo(b); };
     return s;
@@ -4248,6 +4902,8 @@ $("scan-grid").addEventListener("scroll", () => { scanSpy(); if (scan.menu !== n
 for (const ev of ["wheel", "touchstart", "keydown"]) $("scan-grid").addEventListener(ev, () => scan.follow = false, { passive: true });
 // This PC holds the address: its main one or any extra one.
 const ownsIp = (a, ip) => ip === a.cfg.address || (a.extraIps || []).includes(ip);
+// What an address on the grid is to this PC. Behind a VPN, the LAN's own address and gateway are someone else's.
+const scanRole = (a, ip) => scan.vpn ? (ip === scan.vpn ? "me" : "") : ownsIp(a, ip) ? "me" : ip === a.cfg.gateway ? "gw" : "";
 // scanStart has its own `net` (the /24), so the call to Rust lives out here.
 const scanAsk = (ip, a, src) => net("scan_host", { address: ip, source: src || a.cfg.address, index: a.index ?? 0 }).catch(() => null);
 // Addresses seen in use, per network, for an hour: one scan is a snapshot, phones sleep and wake.
@@ -4268,7 +4924,7 @@ function scanSays(ip, x, a) {
   // A MAC with the "locally administered" bit is made up by the device (phones and laptops do this for privacy): no maker to find.
   const priv = x?.mac && parseInt(x.mac.slice(0, 2), 16) & 2;
   const maker = x && (x.vendor || (priv ? L("Private MAC (phone or laptop)", "Private MAC (มือถือ/โน้ตบุ๊ก)") : L("Unknown maker", "ไม่ทราบยี่ห้อ")));
-  const role = ownsIp(a, ip) ? L("This PC", "เครื่องนี้") : ip === a.cfg.gateway ? "Gateway" : "";
+  const role = { me: L("This PC", "เครื่องนี้"), gw: "Gateway" }[scanRole(a, ip)] ?? "";
   if (x?.alias) return [ip, L("In use: the router's own address (same MAC as the gateway)", "ใช้อยู่: เป็นอีก IP ของ Router (MAC เดียวกับ Gateway)"), x.mac].join("\n");
   if (x?.since) { const m = Math.max(1, Math.round(x.since / 60000)); return [ip, L(`In use ${m} min ago, quiet now`, `ใช้อยู่เมื่อ ${m} นาทีก่อน ตอนนี้เงียบ`)].join("\n"); }
   if (x?.proxy) return [ip, L("Likely free: only the router answered for it", "น่าจะว่าง: มีแค่ Router ตอบแทน")].join("\n");
@@ -4283,7 +4939,12 @@ function scanTell() {
   const f = $("scan-foot"), focus = f.contains(document.activeElement) && document.activeElement.dataset.k;
   const count = k => scan.cells.filter(c => c.classList.contains(k)).length, used = count("used"), free = count("free"), maybe = count("maybe");
   const key = (k, cls, label, n) => `<span data-k="${k}" role="button" tabindex="0"><i class="key" style="background:${cls}"></i>${label}${n !== undefined ? ` <b>${n}</b>` : ""}</span>`;
-  const html = !scan.net ? "" : (scan.note ? `<span class="snote">${scan.note}</span>` : "") + (scan.off ? "" : key("me", "var(--ok)", L("This PC", "เครื่องนี้")) + key("gw", "var(--gw)", "Gateway"))
+  // Nobody else answered on Wi-Fi: hotel and guest networks keep devices from seeing each other (client isolation).
+  const alone = scan.total && scan.done >= scan.total && !scan.off && !used && !maybe && adapters[sel]?.wifi;
+  const note = alone ? L("No one answered: this Wi-Fi may keep devices apart", "ไม่มีใครตอบ: Wi-Fi นี้อาจกันเครื่องไม่ให้เห็นกัน")
+    : scan.tun ? L("Ping only", "ใช้ ping อย่างเดียว")
+    : scan.via ? L("Ping only, ", "ใช้ ping อย่างเดียว ") + viaName(scan).replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`) : scan.note;
+  const html = !scan.net ? "" : (note ? `<span class="snote">${note}</span>` : "") + (scan.off && !scan.tun ? "" : key("me", "var(--ok)", L("This PC", "เครื่องนี้"))) + (scan.off ? "" : key("gw", "var(--gw)", "Gateway"))
     + key("used", "color-mix(in oklch, var(--accent) 70%, transparent)", L("In use", "ใช้อยู่"), used) + key("free", "color-mix(in oklch, var(--faint) 40%, transparent)", scan.off ? L("No answer", "ไม่ตอบ") : L("Free", "ว่าง"), free).repeat(maybe && !free ? 0 : 1)
     + (maybe ? key("maybe", "color-mix(in oklch, var(--faint) 40%, transparent)", L("Likely free", "น่าจะว่าง"), maybe) : "");
   // Called every frame of a scan: when only the counts moved, only they are written, not the whole footer.
@@ -4345,7 +5006,8 @@ function scanPick(h, cell) {
 // The box shows the range on screen unless you are typing in it.
 function scanChips(a, basis, live) {
   [...scanOwn.inputs, $("scan-own-pfx"), $("scan-pick")].forEach(x => x.disabled = !live);
-  if ($("scan-own").contains(document.activeElement)) return;
+  // Left alone only while you type in it: a pick from the list (focus on the list or the caret) still shows.
+  if ([...scanOwn.inputs, $("scan-own-pfx")].includes(document.activeElement)) return;
   scanOwn.set(live ? numIp(netOf(basis.ip, basis.prefix)) : "", live, true);
   $("scan-own-pfx").value = live ? basis.prefix : "";
 }
@@ -4379,19 +5041,82 @@ function setScanPicks(open) {
   m.innerHTML = "";
   scanRanges(a).forEach((r, i) => {
     const b = document.createElement("button"); b.setAttribute("role", "menuitem"); b.style.setProperty("--i", i);
-    const on = cur && cur.prefix === r.prefix && netOf(cur.ip, r.prefix) === netOf(r.ip, r.prefix);
+    const on = cur && !cur.vpn && cur.prefix === r.prefix && netOf(cur.ip, r.prefix) === netOf(r.ip, r.prefix);
     b.className = on ? "on" : "";
     b.innerHTML = `<i class="ph ${i ? "ph-plus-circle" : "ph-house-line"}"></i><span></span><em></em>`;
-    b.children[1].textContent = `${r.ip}/${r.prefix}`;
+    b.children[1].textContent = `${r.tun ? numIp(netOf(r.ip, r.prefix)) : r.ip}/${r.prefix}`;
     b.children[2].textContent = i ? "Advanced" : L("main", "หลัก");
     b.onclick = e => { e.stopPropagation(); clearTimeout(scanWait); setScanPicks(false); scan.pick = i ? r : null; scan.pickFor = a.id; scanStart(true); $("scan-pick").focus(); };
     m.append(b);
   });
+  // Behind a connected VPN. The selected adapter's own range is above already.
+  const own = scanRanges(a), behind = vpns.filter(v => !(ownsIp(a, v.source) && own.some(o => o.prefix === v.prefix && netOf(o.ip, o.prefix) === ipNum(v.ip))));
+  behind.forEach((v, k) => {
+    const b = document.createElement("button"); b.setAttribute("role", "menuitem"); b.style.setProperty("--i", own.length + k);
+    b.className = cur?.vpn === v.source && cur.prefix === v.prefix && cur.ip === v.ip ? "on" : "";
+    b.innerHTML = `<i class="ph ph-lock-key"></i><span></span><em></em>`;
+    b.children[1].textContent = `${v.ip}/${v.prefix}`;
+    b.children[2].textContent = v.name; b.title = L(`through ${v.name}`, `ผ่าน ${v.name}`);
+    b.onclick = e => { e.stopPropagation(); clearTimeout(scanWait); setScanPicks(false); scan.pick = { ip: v.ip, prefix: v.prefix, vpn: v.source }; scan.pickFor = a.id; scanStart(true); $("scan-pick").focus(); };
+    m.append(b);
+  });
+  // Networks found past the router (Find networks), then the button that looks for them.
+  const found = foundNets(a).filter(f => !own.some(o => netOf(o.ip, 24) === netOf(f.ip, 24)));
+  found.forEach((r, k) => {
+    const b = document.createElement("button"); b.setAttribute("role", "menuitem"); b.style.setProperty("--i", own.length + behind.length + k);
+    const on = cur && !cur.vpn && cur.prefix === r.prefix && netOf(cur.ip, r.prefix) === netOf(r.ip, r.prefix);
+    b.className = on ? "on" : "";
+    b.innerHTML = `<i class="ph ph-path"></i><span></span><em></em>`;
+    b.children[1].textContent = `${r.ip}/${r.prefix}`;
+    b.children[2].textContent = L("via router", "ผ่าน Router");
+    b.onclick = e => { e.stopPropagation(); clearTimeout(scanWait); setScanPicks(false); scan.pick = { ...r, pin: true }; scan.pickFor = a.id; scanStart(true); $("scan-pick").focus(); };
+    m.append(b);
+  });
+  const f = document.createElement("button"); f.setAttribute("role", "menuitem"); f.className = "sfind"; f.style.setProperty("--i", own.length + behind.length + found.length);
+  f.innerHTML = `<i class="ph ph-magnifying-glass"></i><span></span><em></em>`;
+  f.children[1].textContent = L("Find networks", "หาวงอื่น");
+  f.title = L("Pings .1 and .254 of every 192.168.x network through the router; the ones that answer join this list",
+    "ping .1 และ .254 ของทุกวง 192.168.x ผ่าน Router วงที่ตอบจะเพิ่มในรายการนี้");
+  f.onclick = e => { e.stopPropagation(); findNets(a, f); };
+  m.append(f);
   m.style.height = `${m.scrollHeight}px`;
   (m.querySelector("button.on") || m.querySelector("button"))?.focus({ preventScroll: true });
 }
 menuKeys($("scan-picks"), $("scan-pick"), () => setScanPicks(false));
-$("scan-pick").onclick = e => { e.stopPropagation(); setScanPicks(!$("scan-own").classList.contains("open")); };
+// Find networks: no router can be asked, so guess. Most gateways sit on .1 or .254: ping both on every
+// 192.168.x/24 through the router, 128 at a time, 400 ms each (~2 s). Pressed by hand only: a sweep on someone's
+// network can look like an attack. What answers is kept per adapter and gateway, so the same place needs no new search.
+// ponytail: 192.168.x only, gateways on .1/.254 only; 10.x and 172.16-31 are too wide to guess blindly.
+const foundKey = a => `${a.id}|${a.cfg.gateway}`;
+const foundAll = () => { try { return JSON.parse(pref("octet-found") || "{}"); } catch { return {}; } };
+const foundNets = a => foundAll()[foundKey(a)] || [];
+async function findNets(a, btn) {
+  if (btn.disabled) return;
+  btn.disabled = true;
+  const active = () => page === "scan" && adapters[sel]?.id === a.id && btn.isConnected && $("scan-own").classList.contains("open");
+  const todo = [...Array(256).keys()].flatMap(x => [`192.168.${x}.1`, `192.168.${x}.254`]), hits = new Set();
+  let done = 0, at = 0;
+  const say = () => btn.children[1].textContent = L(`Finding… ${Math.round(done / todo.length * 100)}%`, `กำลังหา… ${Math.round(done / todo.length * 100)}%`);
+  say();
+  await Promise.all([...Array(128)].map(async () => {
+    while (at < todo.length && active()) {
+      const ip = todo[at++];
+      if (await net("ping", { address: ip, source: a.cfg.address, timeout: 400 }).catch(() => null)) hits.add(+ip.split(".")[2]);
+      done++; if (done % 16 === 0) say();
+    }
+  }));
+  if (!active()) return;
+  const nets = [...hits].sort((x, y) => x - y).map(x => ({ ip: `192.168.${x}.0`, prefix: 24 }));
+  const all = foundAll(); all[foundKey(a)] = nets; keep("octet-found", JSON.stringify(all));
+  // Reopen the list with what was found (or say nothing was).
+  setScanPicks(false); setScanPicks(true);
+  const own = scanRanges(a);
+  if (!nets.some(n => !own.some(o => netOf(o.ip, 24) === netOf(n.ip, 24)))) {
+    const f = $("scan-picks").querySelector(".sfind");
+    if (f) f.children[1].textContent = L("None answered", "ไม่มีวงไหนตอบ");
+  }
+}
+$("scan-pick").onclick = async e => { e.stopPropagation(); await vpnRead(); setScanPicks(!$("scan-own").classList.contains("open")); };
 document.addEventListener("click", e => { if (!e.target.closest("#scan-own")) setScanPicks(false); });
 $("scan-own-pfx").addEventListener("input", e => { e.target.value = e.target.value.replace(/\D/g, ""); scanTyped(); });
 // The ports worth a look on a LAN: the ones that say what a device is and how to reach it.
@@ -4412,7 +5137,7 @@ function scanHost(h, cell) {
 }
 // Every port at once (a TCP connect each, no admin); the open ones show as they answer, lowest first.
 async function scanPorts(h, cell, ip) {
-  const m = $("scan-menu"), a = adapters[sel], run = (scan.portRun = (scan.portRun || 0) + 1);
+  const m = $("scan-menu"), a = adapters[sel];
   const list = document.createElement("div"); list.className = "sports";
   const say = document.createElement("div"); say.className = "say";
   // While it checks, only a spinner in the corner says so; when it is done the box grows down to what was found.
@@ -4421,8 +5146,8 @@ async function scanPorts(h, cell, ip) {
   // Checked all at once; the open ones come in together when it is done, the menu opening down to them like an accordion.
   // How long a port may take: a few of this device's ping times, it answers a connect about as fast.
   const wait = Math.min(400, Math.max(120, (scan.hosts[h]?.ms ?? 20) * 4 + 80));
-  const got = await Promise.all(PORTS.map(([port]) => net("tcping", { address: ip, port, source: scan.src || a.cfg.address, timeout: wait }).catch(() => null)));
-  if (run !== scan.portRun || scan.menu !== h) return;
+  const got = await Promise.all(PORTS.map(([port]) => net("tcping", { address: ip, port, source: scan.via || scan.src || a.cfg.address, timeout: wait }).catch(() => null)));
+  if (scan.menu !== h || !m.contains(spin)) return;
   const open = PORTS.map(([port, what], k) => [port, what, got[k]?.open]).filter(x => x[2] !== undefined).sort((x, y) => x[0] - y[0]);
   const from = [m.offsetHeight, m.style.top];
   spin.remove(); list.append(say); m.append(list);
@@ -4474,7 +5199,8 @@ document.addEventListener("keydown", e => {
   if (scan.menu !== null) scanMenu(null); else if (scan.hold) { scan.hold = null; scanOnly(null); scanTell(); }
 });
 function scanShow(on) {
-  if (on) { scanStart(); centreUnder($("scan-foot"), $("scan-grid"), $("page-scan")); } else scanMenu(null);
+  if (on) { scanStart(); centreUnder($("scan-foot"), $("scan-grid"), $("page-scan")); }
+  else { clearTimeout(scanWait); setScanPicks(false); scanMenu(null); }
 }
 new ResizeObserver(() => centreUnder($("scan-foot"), $("scan-grid"), $("page-scan"))).observe($("scan-grid"));
 // ---------- Info: a summary to read, copy one value, or copy all as text ----------
@@ -4495,7 +5221,10 @@ function infoRows() {
   // Windows keeps a lease that never ends as 0xFFFFFFFF seconds (the year 2106).
   const lease = !a.leaseEnds ? "" : a.leaseEnds >= 4294967295e3 ? L("never expires", "ไม่มีวันหมดอายุ")
     : a.leaseGot ? L(`${at(a.leaseGot)} to ${at(a.leaseEnds)}`, `${at(a.leaseGot)} ถึง ${at(a.leaseEnds)}`) : L(`until ${at(a.leaseEnds)}`, `ถึง ${at(a.leaseEnds)}`);
-  const pub = info.pub[pubKey(a)];
+  const pub = info.pub[pubKey(a)], s = sw[a.id], prof = pfMatch(cfgOf(a));
+  const ago = t => { const m = Math.round((Date.now() - t) / 60000); return m < 1 ? L("just now", "เมื่อกี้") : L(`${m} min ago`, `${m} นาทีก่อน`); };
+  // The last scan, when it was of this adapter's network and has finished.
+  const scanned = scan.net && scan.net === scanBase() && scan.total && scan.done >= scan.total ? scan.cells.filter(x => x.classList.contains("used")).length : 0;
   return [
     { icon: "plugs-connected", head: L("Connection", "การเชื่อมต่อ"), rows: [
       [L("Computer", "ชื่อเครื่อง"), hostName, ""],
@@ -4513,24 +5242,41 @@ function infoRows() {
       ["BSSID", a.wifi.bssid, L("the access point", "ตัวกระจายสัญญาณ")],
       [L("Security", "การเข้ารหัส"), a.wifi.security, ""],
     ] : [] },
-    { icon: "map-pin", head: L("Address", "ที่อยู่"), tag: c.ipAuto ? "DHCP" : "Manual", rows: [
+    ...(s?.st === "found" ? [{ icon: "network", head: "Switch", tag: `${(s.n.proto || "").toUpperCase()} · ${ago(s.at)}`, rows: [
+      ["Switch", s.n.switch || s.n.mac, s.n.model],
+      [L("Port", "พอร์ต"), s.n.port, ""],
+      ["VLAN", s.n.vlan ? String(s.n.vlan) : "", a.vlan ? L(`this adapter tags ${a.vlan}`, `เครื่องนี้แท็ก ${a.vlan}`) : L("untagged here", "เครื่องนี้ไม่แท็ก")],
+      [L("Address", "IP"), s.n.mgmt, ""],
+    ] }] : []),
+    { icon: "map-pin", head: "IPv4", tag: (c.ipAuto ? "DHCP" : "Manual") + (prof && !c.ipAuto ? ` · ${prof}` : ""), rows: [
       ["IP", c.address, "", validIp(c.address) && p >= 0 ? `/${p}` : ""],
       ...(a.extraIps || []).map((x, i) => { const q = prefixOf(a.extraSubnets?.[i] || ""); return [L(`IP ${i + 2}`, `IP ${i + 2}`), x, "", q >= 0 ? `/${q}` : ""]; }),
       ["Subnet", c.subnet, ""],
       ["Gateway", c.gateway, ""],
-      ...(a.ipv6 || []).map(x => ["IPv6", x, x.startsWith("fe80") ? "link-local" : ""]),
       ...(c.ipAuto && a.dhcpServer ? [[L("DHCP server", "DHCP server"), a.dhcpServer, lease]] : []),
       ...(up && validIp(c.gateway) ? [["Public IP", pub === undefined ? L("Look up", "ดูค่า") : pub === null ? L("Looking up…", "กำลังดู…") : pub?.ip || L("Couldn't reach the internet", "ออกอินเทอร์เน็ตไม่ได้"), pub === undefined ? L("asks a web service", "ถามจากเว็บภายนอก") : [pub?.isp, pub?.city, viaName(pub), pub?.err].filter(Boolean).join(" · "), "", "pub"]] : []),
     ] },
+    ...(a.ipv6On === undefined ? [] : [{ icon: "globe", head: "IPv6", tag: a.ipv6On ? L("On", "เปิด") : L("Off", "ปิด"), rows: a.ipv6?.length ? a.ipv6.map(x => [{ global: L("Address", "ที่อยู่"), local: L("Local", "ในวง"), "link-local": "Link-local" }[v6src(x)[0]], x, ""]) : [["IPv6", a.ipv6On ? L("No address yet", "ยังไม่มี") : L("Off on this adapter", "ปิดที่อะแดปเตอร์นี้"), ""]] }]),
     { icon: "globe-simple", head: "DNS", tag: c.dnsAuto ? "DHCP" : "Manual", rows: [
       [L("Preferred", "หลัก"), c.dns1, dns(c.dns1)],
       [L("Alternate", "สำรอง"), c.dns2, dns(c.dns2)],
       [L("Suffix", "Suffix"), a.suffix || "", ""],
     ] },
+    ...(scanned ? [{ icon: "scan", head: "Scan", tag: L("this session", "รอบนี้"), rows: [
+      [L("In use", "ใช้อยู่"), L(`${scanned} of ${scan.total}`, `${scanned} จาก ${scan.total}`), scan.starts.slice(0, scan.n).map(b => numIp(b) + "/24").join(", ")],
+    ] }] : []),
+    ...(speed.state === "done" ? [{ icon: "gauge", head: L("Speed test", "ทดสอบความเร็ว"), tag: L("last run", "ครั้งล่าสุด"), rows: [
+      [L("Download", "ดาวน์โหลด"), speed.res.down != null ? `${(+speed.res.down).toFixed(1)} Mbps` : "", ""],
+      [L("Upload", "อัปโหลด"), speed.res.up != null ? `${(+speed.res.up).toFixed(1)} Mbps` : "", ""],
+      ["Ping", speed.res.ms != null ? `${speed.res.ms} ms` : "", speed.res.downLoad != null ? L(`${speed.res.downLoad} ms under load`, `${speed.res.downLoad} ms ตอนโหลด`) : ""],
+    ] }] : []),
   ].map(g => ({ ...g, rows: g.rows.filter(r => r[1]) })).filter(g => g.rows.length);
 }
 function renderInfo() {
   if (!adapters[sel]) { $("info-list").replaceChildren(); info.shape = ""; return; }   // none to show (all hidden, or the read failed)
+  // Public IP is looked up as Info opens (once per adapter and network); a failed one waits for a click.
+  const a = adapters[sel];
+  if (a.state === "up" && validIp(a.cfg.gateway) && info.pub[pubKey(a)] === undefined) { infoPublic(); return; }
   const groups = infoRows(), list = $("info-list");
   // Same rows as on screen (only values differ): roll the values that changed and keep the rest still.
   const shape = JSON.stringify(groups.map(g => [g.head, g.tag, g.rows.map(r => [r[0], r[4] || ""])]));
@@ -4539,7 +5285,7 @@ function renderInfo() {
     rows.forEach((b, i) => {
       const [, v, note, pfx, kind] = flat[i], vs = b.querySelector(".v > span"), em = b.querySelector(".v em:not(.pfx)"), pe = b.querySelector(".pfx");
       roll(vs, v); if (em) roll(em, note || ""); if (pe) roll(pe, pfx || "");
-      const ask = kind === "pub" && !validIp(v), ic = b.querySelector(":scope > i"), want = `ph ph-${ask ? "arrow-right" : "copy"}`;
+      const ask = kind === "pub" && !validIp(v), ic = b.querySelector(":scope > i"), want = `ph ${infoIcon(kind, v)}`;
       b.classList.toggle("ask", ask); if (ic.className !== want && !b.classList.contains("done")) popIcon(ic, want);
       b.onclick = () => ask ? infoPublic() : infoCopy(b, v + (pfx || ""));
     });
@@ -4553,7 +5299,7 @@ function renderInfo() {
     el.querySelector(".ihead span").textContent = g.head;
     for (const [k, v, note, pfx, kind] of g.rows) {
       const b = document.createElement("button"); b.className = "irow" + (kind === "pub" ? " pub" : "") + (kind === "pub" && !validIp(v) ? " ask" : "");
-      b.innerHTML = `<span class="k"></span><span class="v"><span></span>${pfx ? `<em class="pfx">${pfx}</em>` : ""}<em></em></span><i class="ph ph-${kind === "pub" && !validIp(v) ? "arrow-right" : "copy"}"></i>`;
+      b.innerHTML = `<span class="k"></span><span class="v"><span></span>${pfx ? `<em class="pfx">${pfx}</em>` : ""}<em></em></span><i class="ph ${infoIcon(kind, v)}"></i>`;
       b.querySelector(".k").textContent = k; b.querySelector(".v > span").textContent = v;
       if (note) b.querySelector(".v em:not(.pfx)").textContent = note;
       b.onclick = () => kind === "pub" && !validIp(v) ? infoPublic() : infoCopy(b, v + (pfx || ""));
@@ -4569,8 +5315,10 @@ function renderInfo() {
 function infoText() {
   const groups = infoRows(), w = Math.max(...groups.flatMap(g => g.rows.map(r => r[0].length))) + 2;
   return groups.map(g => [g.head + (g.tag ? ` (${g.tag})` : ""), ...g.rows.filter(r => r[4] !== "pub" || validIp(r[1]))
-    .map(([k, v, note, pfx]) => `  ${k.padEnd(w)}${v}${pfx || ""}${note ? `  ${note}` : ""}`)].join("\n")).join("\n\n");
+    .map(([k, v, note, pfx, kind]) => `  ${k.padEnd(w)}${v}${pfx || ""}${note ? `  ${note}` : ""}`)].join("\n")).join("\n\n");
 }
+// A row's end icon: copy, or ask (Public IP).
+const infoIcon = (kind, v) => kind === "pub" && !validIp(v) ? "ph-arrow-right" : "ph-copy";
 // An icon that changes pops in rather than blinking over.
 function popIcon(i, cls) {
   i.className = cls;
@@ -4592,7 +5340,7 @@ $("info-copy").onclick = () => {
 // The adapter way was refused (a VPN's kill switch), so the answer came the normal way: say which adapter that was.
 function viaName(m) {
   if (m?.via === undefined) return "";
-  const a = adapters.find(x => x.cfg?.address === m.via);
+  const a = adapters.find(x => x.cfg?.address === m.via) ?? vpns.find(v => v.source === m.via);
   return a ? L(`through ${a.name}`, `ผ่าน ${a.name}`) : L("through VPN", "ผ่าน VPN");
 }
 async function infoPublic() {
@@ -4660,6 +5408,7 @@ sel = Math.max(0, firstVisible());
   document.querySelector(".scroll").classList.remove("loading");
   renderList(true); renderAdapter(true);
   if (err) { say(L("Could not read adapters: ", "อ่านอะแดปเตอร์ไม่ได้: ") + err, "bad"); $("status").title = String(err); }
+  else if (tauri) pfLaunch();
 });
 setRail(true, true);
 // The window stays hidden until this first frame is drawn (no white flash).
@@ -4689,6 +5438,7 @@ const scenarios = {
     samegw: ["Address equals gateway", () => edit({ address: "10.0.0.1" }, true)],
     outside: ["Gateway outside the subnet", () => edit({ gateway: "192.168.1.1" }, true)],
     conflict: ["Address already in use", () => edit({ address: "10.0.1.50" }, true)],
+    ownip: ["Address on another adapter here", () => edit({ address: "192.168.50.20", subnet: "255.255.255.0", gateway: "192.168.50.254" }, true)],
     discard: ["Discard changes?", async () => { await edit({ address: "10.0.1.60" }); select(4); }],
   },
   "After Apply": {
@@ -4708,6 +5458,9 @@ const scenarios = {
     pgscan: ["Scan", () => showPage("scan")],
     pgproxy: ["Scan, router answers for every address (proxy ARP)", () => { demo.proxyArp = true; showPage("scan"); }],
     pgscan2: ["Scan, with a second IP", () => { Object.assign(adapters[sel], { extraIps: ["192.168.1.50"], extraSubnets: ["255.255.255.0"] }); showPage("scan"); }],
+    pgvpn: ["Scan, through a VPN adapter", async () => { await go(4); showPage("scan"); }],
+    pgvpn2: ["Scan, a range behind the VPN from Wi-Fi", async () => { await go(0); Object.assign(scan, { pick: { ip: "10.20.30.0", prefix: 24 }, pickFor: adapters[0].id }); showPage("scan"); }],
+    pgvpn3: ["Scan, the list with VPN ranges", async () => { await go(0); showPage("scan"); setTimeout(() => $("scan-pick").click(), 600); }],
     pginfo: ["Info", () => showPage("info")],
     pgshare: ["Share, a router joined", async () => { adapters[1].state = "up"; await go(1); showPage("share"); setTimeout(() => $("share-go").click(), 600); }],
   },
